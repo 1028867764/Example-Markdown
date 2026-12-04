@@ -1,44 +1,184 @@
-
 # 1. 预备知识
 
-## 1.1 创建 Django 项目
+## 1.1 Python 环境与虚拟环境
 
-**第一步：安装 Django 和 DRF**
+在开始 Django 开发之前，需要先准备好 Python 开发环境。
+
+实际开发中，建议为每个项目创建独立的 Python 虚拟环境，用于安装和管理项目所需的依赖包，减少不同项目之间的依赖冲突。
+
+### 1.1.1 什么是虚拟环境？
+
+**虚拟环境（Virtual Environment）** 是 Python 提供的一种独立的项目依赖管理环境，可以让不同项目使用各自的 Python 包。
+
+例如：
+
+- 项目 A 使用 Django 4.2。
+- 项目 B 使用 Django 5.2。
+
+如果两个项目共用同一套 Python 环境，安装或升级依赖时就可能产生冲突。
+
+使用虚拟环境后，两个项目可以分别安装所需版本的 Django，互不影响。
+
+注意：虚拟环境并不是一台真正的虚拟计算机，而是一个用于隔离 Python 包及相关环境配置的目录。
+
+### 1.1.2 为什么需要使用虚拟环境？
+
+主要有以下几个原因：
+
+1. **避免依赖冲突：** 不同项目可以安装不同版本的 Django 和其他 Python 包。
+2. **方便管理依赖：** 每个项目可以单独安装、升级和管理所需的依赖。
+3. **便于迁移项目：** 可以通过 `requirements.txt` 记录依赖，方便在其他电脑或服务器上重新配置环境。
+4. **保持全局环境整洁：** 不必把所有项目的依赖都安装到全局 Python 环境中。
+
+对于正式项目或需要长期维护的项目，建议使用独立的虚拟环境。对于临时测试的小项目，也可以直接使用全局 Python 环境，但需要注意不同项目之间可能产生依赖冲突。
+
+### 1.1.3 创建项目目录
+
+以下以 Windows 系统、D 盘和 Django 项目为例。
+
+首先，在 D 盘创建项目目录：
+
+```
+D:\DjangoProject\
+```
+
+或在 CMD（命令提示符）中执行：
 
 ```bash
+# 创建项目目录
+mkdir D:\DjangoProject
+```
+
+然后进入项目目录：
+
+```bash
+cd D:\DjangoProject
+```
+
+### 1.1.4 创建虚拟环境
+
+确保电脑已经安装 Python，并且可以在终端中运行 `python` 命令。
+
+在 CMD（命令提示符）中执行：
+
+```bash
+# 创建名为 .venv 的虚拟环境
+python -m venv .venv
+```
+
+执行成功后，项目目录中会生成 `.venv` 文件夹。
+
+如果电脑无法识别 `python` 命令，可以尝试使用：
+
+```bash
+py -m venv .venv
+```
+
+项目目录中将出现以下结构：
+
+```
+D:\DjangoProject\
+└── .venv\    # 虚拟环境
+```
+
+### 1.1.5 激活虚拟环境
+
+创建虚拟环境后，需要先激活它，之后通过 `python` 和 `pip` 执行的操作就会使用该虚拟环境。
+
+在 CMD（命令提示符）中执行：
+
+```bash
+.venv\Scripts\activate.bat
+```
+
+也可以省略 `.bat` 后缀：
+
+```bash
+.venv\Scripts\activate
+```
+
+激活成功后，终端提示符前通常会出现 `(.venv)`，例如：
+
+```bash
+(.venv) D:\DjangoProject>
+```
+
+这表示当前终端已经启用该虚拟环境。
+
+如果需要退出虚拟环境，可以执行：
+
+```bash
+deactivate
+```
+
+注意：虚拟环境通常需要在每个新打开的终端中重新激活。
+
+如果使用 PowerShell，也可以执行：
+
+```bash
+.\.venv\Scripts\Activate.ps1
+```
+
+### 1.1.6 在虚拟环境中安装 Django 和 DRF
+
+激活虚拟环境后，就可以在虚拟环境中安装 Django 和 Django REST framework（DRF）。
+
+```bash
+# 更新 pip
+python -m pip install --upgrade pip
+
 # 安装 Django
 python -m pip install django
 
 # 安装 Django REST framework（DRF）
 python -m pip install djangorestframework
-
-# 查看 Django 版本，确认安装成功
-python -m django --version
 ```
 
 补充说明：
 
 - `django`：Django 框架，用于开发 Web 后端。
 - `djangorestframework`：DRF 框架，是基于 Django 扩展的 RESTful API 开发工具包。
+- `pip`：Python 的包管理工具，用于安装和管理第三方 Python 包。
 
-**第二步：创建 Django 项目**
+这里使用 `python -m pip`，可以更明确地调用当前 Python 环境对应的 pip，降低装错环境的风险。
+
+检查 Django 是否安装成功：
 
 ```bash
-# 创建名为 myproject 的 Django 项目
-django-admin startproject myproject
+python -m django --version
 ```
 
-执行后，会生成以下目录结构：
+如果显示 Django 版本号，就说明安装成功。
 
-```text
-myproject/
-├── manage.py
-└── myproject/
-    ├── __init__.py
-    ├── settings.py
-    ├── urls.py
-    ├── asgi.py
-    └── wsgi.py
+## 1.2 创建 Django 项目
+
+完成 Python 环境准备并安装 Django 和 DRF 后，就可以开始创建 Django 项目。
+
+### 1.2.1 创建 Django 项目
+
+确保当前终端已经激活虚拟环境，并且位于 `D:\DjangoProject` 目录中。
+
+执行以下命令：
+
+```bash
+# 在当前目录创建 Django 项目配置
+django-admin startproject config .
+```
+
+注意命令末尾的 `.`，表示直接在当前目录创建项目，而不是额外嵌套一层目录。
+
+执行后，会生成以下结构：
+
+```
+D:\DjangoProject\
+├── .venv\                 # Python 虚拟环境
+├── config\                # Django 项目配置包
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+└── manage.py              # Django 项目管理入口
 ```
 
 各文件的作用：
@@ -50,9 +190,11 @@ myproject/
 - `wsgi.py`：WSGI 应用入口。
 - `__init__.py`：标记该目录为 Python 包。
 
-**第三步：注册 DRF**
+### 1.2.2 注册 DRF
 
-在项目的 `settings.py` 中注册：
+虽然已经安装了 DRF，但 Django 还需要在项目的 `settings.py` 中注册它。
+
+找到 `INSTALLED_APPS` 配置项，添加 `rest_framework`：
 
 ```python
 INSTALLED_APPS = [
@@ -69,14 +211,11 @@ INSTALLED_APPS = [
 ]
 ```
 
-**第四步：进入项目目录**
+这样，Django 就能识别并加载 DRF 提供的功能。
 
-```bash
-# 进入包含 manage.py 的项目目录
-cd myproject
-```
+### 1.2.3 启动开发服务器
 
-**第五步：启动开发服务器**
+进入包含 `manage.py` 的目录，在终端中执行：
 
 ```bash
 python manage.py runserver
@@ -84,15 +223,21 @@ python manage.py runserver
 
 默认情况下，开发服务器会运行在：
 
-`http://127.0.0.1:8000/`
+```
+http://127.0.0.1:8000/
+```
 
-在浏览器打开这个地址，如果看到 Django 的欢迎页面，就说明项目创建成功。
+在浏览器中打开这个地址，如果看到 Django 的欢迎页面，就说明项目创建成功。
+
+按 `Ctrl + C` 可以停止开发服务器。
 
 注意：`runserver` 主要用于本地开发和调试，不建议直接用于正式生产环境。
 
-## 1.2 Django 常用命令行
+## 1.3 Django 常用命令行
 
 创建项目后，就可以使用 `manage.py` 执行各种管理命令。
+
+以下是开发过程中常用的命令：
 
 ```bash
 # 查看 Django 命令帮助
@@ -100,6 +245,9 @@ python manage.py help
 
 # 启动开发服务器
 python manage.py runserver
+
+# 指定端口启动开发服务器
+python manage.py runserver 8080
 
 # 创建 Django 应用
 python manage.py startapp app_name
@@ -112,11 +260,27 @@ python manage.py migrate
 
 # 创建管理员账号
 python manage.py createsuperuser
+
+# 检查项目配置是否存在问题
+python manage.py check
+
+# 收集静态文件
+python manage.py collectstatic
 ```
 
-## 1.3 创建 Django 应用
+注意：执行 `manage.py` 命令时，需要确保当前终端位于包含 `manage.py` 的目录中。
 
-Django 项目创建完成后，通常还需要创建一个或多个 App ，用来组织不同的业务功能。
+## 1.4 创建 Django 应用
+
+Django 项目创建完成后，通常还需要创建一个或多个 App，用来组织不同的业务功能。
+
+例如，一个图书管理系统可以包含：
+
+- `books`：图书管理。
+- `users`：用户管理。
+- `orders`：订单管理。
+
+创建一个名为 `books` 的应用：
 
 ```bash
 # 在包含 manage.py 的目录中执行
@@ -125,12 +289,13 @@ python manage.py startapp books
 
 执行后，会生成类似以下结构：
 
-```text
+```
 books/
 ├── __init__.py
 ├── admin.py
 ├── apps.py
 ├── migrations/
+│   └── __init__.py
 ├── models.py
 ├── tests.py
 └── views.py
@@ -144,261 +309,207 @@ books/
 - `apps.py`：配置应用信息。
 - `tests.py`：编写测试。
 - `migrations/`：保存数据库迁移文件。
+- `__init__.py`：标记该目录为 Python 包。
 
 创建应用后，还需要在项目的 `settings.py` 中注册它：
 
 ```python
 INSTALLED_APPS = [
     # Django 内置应用
-    "django.contrib.admin",
-    "django.contrib.auth",
-    "django.contrib.contenttypes",
-    "django.contrib.sessions",
-    "django.contrib.messages",
-    "django.contrib.staticfiles",
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+
+    # 第三方应用
+    'rest_framework',
 
     # 自己创建的应用
-    "books",
+    'books',
 ]
 ```
 
 这样，Django 才会将 `books` 作为项目中的已安装应用进行管理。
 
-## 1.4 Django项目骨架一览
+注意：通过 `startapp` 创建的应用默认没有 `urls.py`、`serializers.py`、`permissions.py` 等文件。这些文件需要根据项目实际需求自行创建。
+
+## 1.5 Django 项目骨架一览
+
+随着项目不断开发，可以根据实际需求在 App 中创建更多文件。
+
+例如，一个使用 DRF 开发 API 的项目，可以采用以下结构：
+
 ```
-项目根目录 project/
-├── manage.py               ✅ 核心脚本！命令入口（migrate、runserver、createsuperuser都靠它）
-├── 项目配置包，和根同名 project/
-│   ├── settings.py         ✅ 全局配置：INSTALLED_APPS、数据库、时区、静态文件
-│   ├── urls.py             ✅ 项目主路由，分发到各个子app的urls
-├── 子app/
-│   ├── models.py           ✅ 数据表模型
-│   ├── admin.py            ✅ 后台注册、Inline
-│   ├── views.py            ✅ FBV、CBV
-│   ├── urls.py             ✅ App 子路由（⚠️需新建）
-│   ├── serializers.py      ✅ DRF序列化器（⚠️需新建）
-│   ├── authentications.py  ✅ 认证（authentication，⚠️需新建）
-│   └── permissions.py      ✅ 鉴权（authorization，⚠️需新建）
-└── media/                  用户上传文件（图片、附件，可选）
+DjangoProject/
+├── .venv/                    # Python 虚拟环境
+├── config/                   # 项目配置包
+│   ├── __init__.py
+│   ├── settings.py           # 全局配置
+│   ├── urls.py               # 项目主路由
+│   ├── asgi.py               # ASGI 应用入口
+│   └── wsgi.py               # WSGI 应用入口
+├── books/                    # 图书管理 App
+│   ├── __init__.py
+│   ├── admin.py              # Django Admin 后台配置
+│   ├── apps.py               # App 配置
+│   ├── models.py             # 数据库模型
+│   ├── views.py              # 视图逻辑
+│   ├── tests.py              # 测试代码
+│   ├── urls.py               # App 子路由（需自行创建）
+│   ├── serializers.py        # DRF 序列化器（需自行创建）
+│   ├── authentications.py    # 自定义认证（按需创建）
+│   ├── permissions.py        # 自定义权限（按需创建）
+│   └── migrations/           # 数据库迁移文件
+├── media/                    # 用户上传文件（按需创建）
+├── manage.py                 # Django 项目管理入口
+├── requirements.txt          # 项目依赖清单（后续生成）
+└── .gitignore                # Git 忽略配置（按需创建）
 ```
 
-## 1.5 虚拟环境【选学】
+补充说明：
 
-实际开发时，建议为每个 Python 项目创建独立的虚拟环境，用于安装和管理项目所需的依赖包。
+- `config/`：项目配置包，通常与项目根目录名称不同。
+- `books/`：项目中的一个 App，可以根据业务需求创建多个 App。
+- `urls.py`：用于配置路由，将请求分发到对应的视图。
+- `serializers.py`：用于定义 DRF 序列化器，处理数据与 Python 对象之间的转换。
+- `authentications.py`：用于编写自定义认证类，实际项目中也常使用 `authentication.py`。
+- `permissions.py`：用于编写自定义权限类，控制用户是否有权访问相关接口。
+- `media/`：用于保存用户上传的图片、附件等文件。
 
-### 1.5.1 什么是虚拟环境？
+注意：以上只是常见的项目组织方式，并不是 Django 强制规定的目录结构。可以根据项目规模和实际需求进行调整。
 
-**虚拟环境（Virtual Environment）** 是 Python 提供的一种独立的项目依赖管理环境，可以让不同项目使用各自的 Python 包，减少依赖冲突。
+## 1.6 项目依赖管理
+
+开发过程中，项目通常会安装多个第三方 Python 包，例如 Django、DRF、数据库驱动和其他功能插件。
+
+为了方便记录和迁移项目依赖，可以使用 `requirements.txt` 文件。
+
+### 1.6.1 导出项目依赖
+
+当项目安装了 Django 和其他依赖后，可以执行：
+
+```bash
+python -m pip freeze > requirements.txt
+```
+
+这会将当前 Python 环境中通过 pip 安装的包及其版本写入 `requirements.txt`。
 
 例如：
 
-- 项目 A 使用 Django 4.2。
-- 项目 B 使用 Django 5.2。
-
-如果两个项目共用同一套 Python 环境，安装或升级依赖时就可能产生冲突。使用虚拟环境后，两个项目可以分别安装所需版本的 Django，互不影响。
-
-注意：虚拟环境并不是一台真正的虚拟计算机，而是一个隔离 Python 包和相关环境配置的目录。
-
-### 1.5.2 为什么需要使用虚拟环境？
-
-主要有以下几个原因：
-
-1. **避免依赖冲突：** 不同项目可以安装不同版本的 Django 和其他 Python 包。
-2. **方便管理依赖：** 每个项目可以单独安装、升级和管理所需的依赖。
-3. **便于迁移项目：** 可以通过 `requirements.txt` 记录依赖，方便在其他电脑或服务器上重新配置环境。
-4. **保持全局环境整洁：** 不必把所有项目的依赖都安装到全局 Python 环境中。
-
-### 1.5.3 创建项目目录
-
-以下以 Windows 系统、D 盘和 Django 项目为例。
-
-先在 D 盘创建项目目录：
-
-```text
-D:\DjangoProject\
+```
+Django==5.2.16
+djangorestframework==3.16.1
 ```
 
-打开 VS Code，选择「文件 → 打开文件夹」，打开 `D:\DjangoProject`。
+具体版本以实际安装结果为准。
 
-也可以在终端中执行：
+注意：`pip freeze` 会记录当前环境中通过 pip 安装的所有包，因此应确保当前虚拟环境没有混入其他项目的依赖。
 
-```powershell
-# 创建项目目录
-mkdir D:\DjangoProject
+### 1.6.2 安装项目依赖
 
-# 进入项目目录
-cd D:\DjangoProject
+以后在另一台电脑上配置项目时，可以先创建并激活虚拟环境，然后在包含 `requirements.txt` 的目录中执行：
+
+```bash
+python -m pip install -r requirements.txt
 ```
 
-### 1.5.4 创建虚拟环境
+即可根据依赖清单安装对应版本的 Python 包。
 
-确保电脑已经安装 Python，并且可以在终端中运行 `python` 命令。
+这样就不需要逐个手动安装项目依赖。
 
-在 VS Code 终端中执行：
+### 1.6.3 .gitignore 与虚拟环境
 
-```powershell
-# 创建名为 .venv 的虚拟环境
+如果使用 Git 管理项目代码，通常不需要将虚拟环境上传到 GitHub。
+
+因为 `.venv` 文件夹通常体积较大，而且与本地 Python 解释器、操作系统等环境有关。其他开发者可以根据 `requirements.txt` 重新创建虚拟环境并安装依赖。
+
+因此，建议在项目根目录创建 `.gitignore` 文件，将不需要提交到 Git 的文件和目录添加进去：
+
+```gitignore
+# Python 缓存文件
+__pycache__/
+*.py[cod]
+
+# Python 虚拟环境
+.venv/
+venv/
+
+# 环境变量文件
+.env
+
+# Django 本地数据库
+db.sqlite3
+
+# 用户上传文件
+media/
+
+# VS Code 配置（根据实际需求决定是否忽略）
+.vscode/
+```
+
+注意：
+
+- `.venv/`：忽略虚拟环境目录。
+- `__pycache__/`：忽略 Python 自动生成的缓存目录。
+- `.env`：忽略可能包含数据库密码、密钥等敏感信息的环境变量文件。
+- `db.sqlite3`：忽略本地 SQLite 数据库文件，是否忽略应根据项目需求决定。
+- `media/`：忽略用户上传的文件，是否提交应根据项目需求决定。
+- `.vscode/`：忽略 VS Code 项目配置，是否提交可以根据团队协作需求决定。
+
+## 1.7 有关虚拟环境的终端指令总结
+
+以下命令均以 Windows CMD（命令提示符）为例：
+
+```bash
+# 创建虚拟环境
 python -m venv .venv
-```
 
-执行成功后，项目目录中会生成 `.venv` 文件夹。
+# 激活虚拟环境
+.venv\Scripts\activate
 
-如果电脑无法识别 `python` 命令，可以尝试使用：
+# 退出虚拟环境
+deactivate
 
-```powershell
-py -m venv .venv
-```
-
-### 1.5.5 激活虚拟环境
-
-在 VS Code 的 PowerShell 终端中执行：
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-激活成功后，终端提示符前通常会出现 `(.venv)`，例如：
-
-```text
-(.venv) PS D:\DjangoProject>
-```
-
-这表示当前终端已经启用该虚拟环境。
-
-如果 PowerShell 提示禁止执行脚本，可以改用 VS Code 的命令提示符（CMD）终端，并执行：
-
-```bat
-.venv\Scripts\activate.bat
-```
-
-### 1.5.6 在虚拟环境中安装 Django
-
-激活虚拟环境后，执行：
-
-```powershell
-# 更新 pip
+# 升级 pip
 python -m pip install --upgrade pip
 
 # 安装 Django
 python -m pip install django
-```
 
-这里使用 `python -m pip`，可以更明确地调用当前 Python 环境对应的 pip，降低装错环境的风险。
+# 安装 Django REST framework
+python -m pip install djangorestframework
 
-检查 Django 是否安装成功：
+# 查看已安装的 Python 包
+python -m pip list
 
-```powershell
-python -m django --version
-```
-
-如果显示 Django 版本号，就说明安装成功。
-
-### 1.5.7 创建 Django 项目
-
-在 `D:\DjangoProject` 目录中执行：
-
-```powershell
-# 在当前目录创建 Django 项目配置
-django-admin startproject config .
-```
-
-注意命令末尾的 `.`，表示直接在当前目录创建项目，而不是额外嵌套一层目录。
-
-项目结构如下：
-
-```text
-D:\DjangoProject\
-├── .venv\             # 虚拟环境及项目依赖
-├── config\            # Django 项目配置
-│   ├── __init__.py
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-├── manage.py          # Django 项目管理入口
-└── requirements.txt   # 项目依赖清单（后续生成）
-```
-
-### 1.5.8 运行 Django 项目
-
-执行：
-
-```powershell
-python manage.py runserver
-```
-
-如果终端显示开发服务器启动信息，就可以在浏览器中访问：
-
-```text
-http://127.0.0.1:8000/
-```
-
-看到 Django 的欢迎页面，就说明项目已经成功运行。
-
-按 `Ctrl + C` 可以停止开发服务器。
-
-### 1.5.9 导出项目依赖
-
-当项目安装了 Django 和其他依赖后，可以执行：
-
-```powershell
+# 导出当前环境的依赖清单
 python -m pip freeze > requirements.txt
-```
 
-这会将当前虚拟环境中通过 pip 安装的包及其版本写入 `requirements.txt`。
-
-以后在另一台电脑上配置项目时，可以在新的虚拟环境中执行：
-
-```powershell
+# 根据依赖清单安装项目依赖
 python -m pip install -r requirements.txt
 ```
 
-即可根据清单安装对应版本的依赖。
+**本章小结：**
 
-注意：`pip freeze` 会记录当前环境中通过 pip 安装的所有包，因此应确保当前虚拟环境没有混入其他项目的依赖。
+本章介绍了 Django 开发前的环境准备，以及 Django 项目的创建和基本组织结构。
 
-### 1.5.10 VS Code 怎样使用指定的虚拟环境？
+建议养成以下开发习惯：
 
-创建虚拟环境后，建议让 VS Code 使用它对应的 Python 解释器。
+1. 进入项目目录。
+2. 根据需要激活虚拟环境。
+3. 安装项目所需依赖。
+4. 创建或运行 Django 项目。
+5. 使用 `requirements.txt` 管理项目依赖。
 
-操作步骤：
-
-1. 按 `Ctrl + Shift + P` 打开命令面板。
-2. 输入并选择 `Python: Select Interpreter`。
-3. 选择项目中的 `.venv` 对应的 Python 解释器，通常是：
-
-```text
-D:\DjangoProject\.venv\Scripts\python.exe
-```
-
-如果列表中没有该选项，可以选择手动指定解释器路径。
-
-选择后，VS Code 的 Python 相关功能会使用指定的解释器。不过，已经打开的终端不一定会自动切换环境，必要时重新打开终端并激活虚拟环境。
-
-### 1.5.11 注意事项
-
-- 每个项目通常使用独立的虚拟环境。
-- `.venv` 一般不上传到 GitHub，因为它体积较大，而且与操作系统和本地环境有关。
-- 建议将 `.venv/` 添加到项目的 `.gitignore` 文件中。
-- `requirements.txt` 通常需要提交到 GitHub，以便其他人安装项目依赖。
-- 删除 `.venv` 不会直接删除项目代码，但会删除该虚拟环境中安装的依赖；需要时可以重新创建并安装依赖。
-- 虚拟环境主要用于隔离 Python 包及相关环境配置，并不完全隔离 Python 解释器本身，也不能保证所有系统级依赖都互不影响。
-
-**常用命令总结：**
-
-| 目的 | 命令 |
-|---|---|
-| 创建虚拟环境 | `python -m venv .venv` |
-| 激活虚拟环境（PowerShell） | `.\.venv\Scripts\Activate.ps1` |
-| 安装 Django | `python -m pip install django` |
-
-对于初学者，建议养成一个习惯：**进入项目目录 → 激活虚拟环境 → 安装依赖 → 开发和运行项目。**（但是我喜欢偷懒，一般来说，某个项目很重要的话，我才会先激活虚拟环境再进行开发或运行项目，**其余的不重要的项目我都懒得激活虚拟环境）**
+对于正式项目，建议始终使用独立虚拟环境；对于临时测试的小项目，也可以根据实际情况灵活选择。
 
 # 2. settings.py
 （略，不懂的问 AI ）
 
 # 3. models.py
-## 3.1 `models.Model` 以及 常用的 `Field`
+## 3.1 常用的字段
 
 > ✅ 核心前提：自定义模型**必须继承 `models.Model`**
 
@@ -408,7 +519,7 @@ D:\DjangoProject\.venv\Scripts\python.exe
 from django.db import models # 从 django.db 导入 models 模块
 
 
-class Publisher(models.Model):
+class Publisher(models.Model): # 继承 models.Model
     # AutoField：自动递增的整数主键。
     # primary_key=True：将该字段设置为主键，用于唯一标识每条记录。
     # Django 默认会自动添加 id 主键字段，因此通常不需要手动定义。
@@ -423,7 +534,9 @@ class Publisher(models.Model):
 
 class Tag(models.Model):
     # CharField：存储标签名称。
-    name = models.CharField(max_length=50)
+    # verbose_name 选项，用于设置字段的显示名称，主要用于 Django Admin 后台和表单中，让字段名称更加直观。
+    # 例如，这里将 name 字段显示为「标签名称」，而不是默认的 name。
+    name = models.CharField(max_length=50, verbose_name='标签名称')
 
     def __str__(self):
         return self.name
@@ -509,14 +622,11 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-## 3.2 字段参数中的 `verbose_name` 和 `related_name`
-- verbose_name = "字段的单数显示名称"
-- verbose_name_plural = "字段的复数显示名称"
-- related_name = "内Model反向查询外Model"
+## 3.2 反向查询
 
 一般来说，外Model查询内Model，只需 `OuterModel.关联字段` 就能拿到实例；
 
-而反之却不能直接查询，需写成 `InnerModel.related_name.all()` 的样式才能达到目的。
+而反之却不能直接查询，需先在字段内设置 `related_name` 选项，然后写成 `InnerModel.related_name.all()` 的样式才能达到目的。
 
 常见于 `ForeignKey`，例如之前的：
 ```python
@@ -598,12 +708,15 @@ class Book(models.Model):
 ```
 
 ## 3.4 `def __str__(self):` 模型实例的“脸”
-可以把它记成：模型里每个单独实例的“脸”，方便在 print()、Django Admin 后台等地方识别这个实例
+可以把它理解成：模型里每个单独实例的“脸”，方便在 print()、Django Admin 后台等地方识别这个实例。
 ```python
-# 通常：
+# 通常返回一个能够代表当前实例的字段
+# 必须返回字符串（str），不能直接返回整数等其他类型
 def __str__(self):
     return self.某个字段
 ```
+
+**补充：**
 
 Dart：在类方法里直接写成员名，默认自动从当前对象 `this` 查找，`this.` 可以省略。
 
@@ -1353,35 +1466,8 @@ student.save()
 student.age = 22
 student.save(update_fields=["age"])
 ```
-### 5.4.6 删除数据
-```python
-# 删除符合条件的学生
-Student.objects.filter(age__lt=18).delete()
 
-# 删除单条记录
-student = Student.objects.get(pk=1)
-student.delete()
-
-# 注意：以下操作会删除全部学生记录，请勿随意执行！
-# Student.objects.all().delete()
-```
-### 5.4.7 统计与判断
-```python
-# 统计学生总数
-total = Student.objects.count()
-
-# 判断是否存在 18 岁的学生，返回 True 或 False
-exists = Student.objects.filter(age=18).exists()
-
-# 统计学生平均年龄
-average_age = Student.objects.aggregate(avg_age=Avg("age"))
-
-# 按年龄分组，统计每个年龄对应的学生数量
-age_counts = Student.objects.values("age").annotate(
-    total=Count("id")
-)
-```
-### 5.4.8 获取或创建、获取或更新
+### 5.4.6 获取或创建、获取或更新
 ```python
 # 如果 email 对应的学生存在，就获取；否则创建
 student, created = Student.objects.get_or_create(
@@ -1404,7 +1490,21 @@ student, created = Student.objects.update_or_create(
     },
 )
 ```
-### 5.4.9 跨表查询
+
+### 5.4.7 删除数据
+```python
+# 删除符合条件的学生
+Student.objects.filter(age__lt=18).delete()
+
+# 删除单条记录
+student = Student.objects.get(pk=1)
+student.delete()
+
+# 注意：以下操作会删除全部学生记录，请勿随意执行！
+# Student.objects.all().delete()
+```
+
+### 5.4.8 跨表查询
 
 Django ORM 使用双下划线 `__` 实现跨表查询，可以通过模型之间的关联关系，访问其他模型的字段。
 
@@ -1493,7 +1593,7 @@ class ArticleAdmin(admin.ModelAdmin):
 - `author__department__name`：连续跨越多个模型关系。
 - `articles__title__icontains`：可反向查询。
 
-### 5.4.10 批量操作
+### 5.4.9 批量操作
 ```python
 # 批量创建：一次提交多个模型对象
 Student.objects.bulk_create([
@@ -1510,6 +1610,16 @@ for student in students:
 # 将修改后的多个对象批量更新到数据库
 Student.objects.bulk_update(students, ["age"])
 ```
+
+### 5.4.10 统计与判断
+```python
+# 统计学生总数
+total = Student.objects.count()
+
+# 判断是否存在 18 岁的学生，返回 True 或 False
+exists = Student.objects.filter(age=18).exists()
+```
+
 ### 5.4.11 常见使用原则
 ```python
 # filter()：返回 QuerySet，适合查多条或零条数据
@@ -1549,11 +1659,11 @@ Model.objects.values("字段名").distinct()
 Model.objects.create()
 instance.save()
 Model.objects.filter().update()
+instance, created = Model.objects.get_or_create()
+instance, created = Model.objects.update_or_create()
 instance.delete()
 Model.objects.count()
 Model.objects.filter().exists()
-instance, created = Model.objects.get_or_create()
-instance, created = Model.objects.update_or_create()
 
 
 # 细说查询条件
