@@ -728,16 +728,22 @@ double price = double.parse('19.99');
 String a = 100.toString();
 String b = 3.14.toString();
 
+// 保留指定小数位数并转换为 String（四舍五入）
+String c = 1.14514.toStringAsFixed(2);
+String d = 1.14514.toStringAsFixed(0); 
+
 // int 转 double
 double number = 10.toDouble();
 
-// double 转 int（舍弃小数部分）
+// double 转 int（直接舍弃小数部分，不进行四舍五入）
 int result = 3.14.toInt();
 
 print(age);    // 18
 print(price);  // 19.99
 print(a);      // 100
 print(b);      // 3.14
+print(c);      // 1.15
+print(d);      // 1
 print(number); // 10.0
 print(result); // 3
 ```
