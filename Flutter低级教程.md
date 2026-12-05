@@ -1,4 +1,4 @@
-# 第一章 开发环境与项目配置
+# 第一章 命令行
 
 ## 1.1 安装与配置
 
@@ -449,7 +449,65 @@ my_app/
 
 # 第二章 Flutter 核心概念
 
-## 2.1 Widget 基本概念
+## 2.1 Material 和 Cupertino 组件库
+
+Flutter 提供了两套常用的 UI 组件库：
+
+- **Material**：遵循 Google Material Design 设计规范，提供 `MaterialApp`、`Scaffold`、`AppBar`、`ElevatedButton` 等组件。
+- **Cupertino**：遵循 Apple iOS 设计规范，提供 `CupertinoApp`、`CupertinoButton`、`CupertinoNavigationBar` 等组件。
+
+### 2.1.1 传统导入方式
+
+在较早版本的 Flutter 中，Material 和 Cupertino 组件库直接包含在 Flutter SDK 中，可以通过以下方式导入：
+
+```dart
+import 'package:flutter/material.dart';   // Material 组件库
+import 'package:flutter/cupertino.dart';   // Cupertino 组件库
+```
+
+### 2.1.2 新版本导入方式
+
+**从 Flutter 3.50 开始**，Material 和 Cupertino 组件库逐步独立为单独的 Dart package，不再以原来的方式作为 Flutter Framework 内置组件库提供。
+
+使用前需要安装对应的 package：
+
+```bash
+flutter pub add material_ui
+flutter pub add cupertino_ui
+```
+
+然后使用新的导入方式：
+
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+```
+
+### 2.1.3 组件库独立化的原因
+
+Flutter 将 Material 和 Cupertino 组件库独立拆分，主要是为了让 UI 组件能够独立开发和更新，不再完全依赖 Flutter SDK 的发布周期。
+
+这样既能加快组件更新速度（从原来的每三个月发布 --> 现在的每周发布），也能减轻 Flutter 核心框架的维护负担，并为未来支持更多设计风格（如 Windows Fluent UI）提供更大的灵活性。
+
+### 2.1.4 本教程使用说明
+
+本教程以 Material 组件库为主，使用 Material Design 风格构建界面。
+
+后续示例默认使用以下导入方式：
+
+```dart
+import 'package:material_ui/material_ui.dart';
+```
+
+如果使用的是较早版本的 Flutter，或者项目仍然采用旧版内置组件库，则继续使用：
+
+```dart
+import 'package:flutter/material.dart';
+```
+
+注意：不同 Flutter 版本的组件库组织方式可能不同，实际开发时应以当前 SDK 和 package 的官方迁移文档为准。
+
+## 2.2 Widget 基本概念
 
 在 Flutter 中，**Widget（组件）是构建用户界面的基本单位**。
 
@@ -458,7 +516,7 @@ my_app/
 例如：
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(MyApp());
@@ -493,7 +551,7 @@ class MyApp extends StatelessWidget {
 2. Widget 通常是不可变的（Immutable），创建后其属性不能直接修改。
 3. 当界面需要发生变化时，通常通过创建新的 Widget 来描述更新后的界面。
 
-## 2.2 Widget Tree（组件树）
+## 2.3 Widget Tree（组件树）
 
 Flutter 通过树形结构组织 Widget，这种结构称为 **Widget Tree（组件树）**。
 
@@ -539,7 +597,7 @@ MaterialApp
 - 子 Widget 可以继续包含其他 Widget。
 - 通过嵌套和组合不同的 Widget，可以构建复杂的用户界面。
 
-## 2.3 StatelessWidget
+## 2.4 StatelessWidget
 
 `StatelessWidget`（无状态组件）用于创建**不需要管理内部可变状态**的 Widget。
 
@@ -554,7 +612,7 @@ MaterialApp
 - 自定义无状态组件：
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MyText extends StatelessWidget {
   // 定义组件配置参数
@@ -599,7 +657,7 @@ class MyApp extends StatelessWidget {
 
 这里的 `MyText` 不需要维护内部状态，因此使用 `StatelessWidget` 即可。
 
-## 2.4 StatefulWidget
+## 2.5 StatefulWidget
 
 `StatefulWidget`（有状态组件）用于创建**需要维护内部可变状态**的 Widget。
 
@@ -620,7 +678,7 @@ class MyApp extends StatelessWidget {
 - 自定义有状态组件
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // StatefulWidget 部分
 class Counter extends StatefulWidget {
@@ -682,7 +740,7 @@ class MyApp extends StatelessWidget {
 
 点击按钮后，`count` 增加，Flutter 会重新执行 `build()`，从而更新界面。
 
-## 2.5 State（状态）
+## 2.6 State（状态）
 
 **State（状态）是指在 Widget 运行过程中可能发生变化的数据。**
 
@@ -724,14 +782,14 @@ class _MySwitchState extends State<MySwitch> {
 
 当用户切换开关时，`isOpen` 会发生变化，界面也会随之更新。
 
-## 2.6 BuildContext
+## 2.7 BuildContext
 
 每个 Widget 都有自己的 `BuildContext`，可以通过它访问组件树中的相关信息。
 
 **示例：**
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MyPage extends StatelessWidget {
   const MyPage({super.key});
@@ -756,7 +814,7 @@ class MyPage extends StatelessWidget {
 }
 ```
 
-## 2.7 生命周期（State Lifecycle）
+## 2.8 生命周期（State Lifecycle）
 
 在 Flutter 中，**生命周期主要指 State 对象从创建、初始化、更新到销毁所经历的一系列阶段**。
 
@@ -840,7 +898,7 @@ class _MyPageState extends State<MyPage> {
 - `build()`：负责构建界面，不应该在这里执行重复的初始化操作。
 - `dispose()`：适合释放资源，避免内存泄漏。
 
-## 2.8 setState() 状态更新机制
+## 2.9 setState() 状态更新机制
 
 `setState()` 是 Flutter 中用于通知框架状态发生变化的方法。
 
@@ -907,7 +965,7 @@ Flutter 标记当前 State 需要更新
 3. 不要在 `build()` 方法中反复调用 `setState()`，否则可能造成重复构建甚至无限循环。
 4. 如果 Widget 已经销毁，不应该再调用 `setState()`。
 
-## 2.9 Key 的作用
+## 2.10 Key 的作用
 
 `Key` 用于帮助 Flutter 在 Widget Tree 更新时识别 Widget 的身份，从而判断新旧 Widget 是否对应同一个组件。
 
@@ -1009,7 +1067,7 @@ Container(
   color: Colors.blue,
   child: Text('Hello Flutter'),
 )
-````
+```
 
 这里 Container 指定了自身的宽度为 200、高度为 100。
 
@@ -1358,11 +1416,11 @@ Row(
     ),
   ],
 )
-````
+```
 
 两个组件按照 1:2 的比例分配可用宽度。
 
-### **3.6.2 Spacer**
+### 3.6.2 Spacer
 
 `Spacer` 用于在 Row、Column 等 Flex 布局中创建弹性空白区域，自动占据剩余空间，从而控制其他子组件之间的距离。
 
@@ -1870,6 +1928,32 @@ SelectableText(
 - `SelectableText` 的基本用法与 `Text` 类似。
 - 用户可以通过长按选择文字，并使用系统提供的复制功能。
 - 如果希望一整段文字中的多个 `Text` 组件都可以被选择和复制，也可以使用 `SelectionArea` 包裹它们。
+
+### 4.1.3 SelectionArea
+
+`SelectionArea` 用于让其内部的多个文本组件支持文字选择和复制。
+
+与 `SelectableText` 不同，`SelectionArea` 不需要逐个修改 `Text` 组件，只需要在外层包裹即可。
+
+```dart
+SelectionArea(
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('第一段文本'),
+      Text('第二段文本'),
+      Text('第三段文本'),
+    ],
+  ),
+)
+```
+
+**注意：**
+
+- `SelectionArea` 内部的文本组件可以通过鼠标拖动或长按进行选择。
+- 选中的文本可以使用系统提供的复制功能。
+- 适合用于文章详情、阅读页面等包含大量文本的场景。
+- `SelectionArea` 通常与 `Column`、`ListView` 等布局组件配合使用。
 
 ## 4.2 Image 图片组件
 
@@ -2747,87 +2831,238 @@ ElevatedButton(
 - `actions`：对话框底部的操作按钮。
 - `Navigator.pop(context)`：关闭当前对话框。
 
-## 4.19 Butter Toast 消息提示
+## 4.19 ToastBird 消息提示
 
-`Butter Toast` 是一个第三方 Flutter 插件，用于显示轻量级消息提示（Toast），常用于操作成功、操作失败、警告和信息通知等场景。
+Flutter 内置的 `SnackBar` 主要显示在屏幕底部，如果希望实现类似原生 Toast 的提示效果，例如黑色半透明背景、白色文字、屏幕居中、自动消失以及淡入动画，可以使用 Flutter 自带的 `OverlayEntry` 自定义实现。
 
-官方文档：[butter_toast - pub.dev](https://pub.dev/packages/butter_toast)
+### 4.19.1 创建自定义组件
 
-### 4.19.1 安装和导入依赖
+在 `lib/` 文件夹下新建一个名为 `widgets` 的文件夹，然后在该文件夹中创建 `toast_bird.dart` 文件：
 
-在终端执行：
-
-```bash
-flutter pub add butter_toast
-```
-项目文件中导入：
-
-```dart
-import 'package:butter_toast/butter_toast.dart';
+```text
+lib/
+├── main.dart
+└── widgets/
+    └── toast_bird.dart
 ```
 
-### 4.19.2 初始化与配置全局样式
-
-在 `MaterialApp` 中配置 `builder`，并使用 `ButterToast.init()` 初始化 Toast。
+将以下代码复制到 `toast_bird.dart`：
 
 ```dart
-MaterialApp(
-  builder: ButterToast.init(),
-  home: MyHomePage(),
-)
-```
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
 
-在 `ThemeData` 中配置全局 Toast 样式：
+class ToastBird {
+  static OverlayEntry? _entry;
+  static Timer? _timer;
 
-```dart
-MaterialApp(
-  theme: ThemeData(
-    extensions: const [
-      ButterToastTheme(
-        style: ButterToastStyle.pill,
-        position: ButterToastPosition.center,
-        duration: Duration(seconds: 2),
-        pillColor: Color.fromRGBO(0, 0, 0, 0.75),
-        pillForegroundColor: Colors.white,
+  // 显示 Toast
+  static void show(BuildContext context, String message) {
+    // 取消之前的定时器
+    _timer?.cancel();
+
+    // 移除之前的 Toast
+    _entry?.remove();
+    _entry = null;
+
+    // 创建动画控制状态的 GlobalKey
+    final animationKey = GlobalKey<_ToastAnimationState>();
+
+    // 创建 OverlayEntry
+    late final OverlayEntry entry;
+
+    entry = OverlayEntry(
+      builder: (_) => _ToastAnimation(
+        key: animationKey,
+        message: message,
+        onDismiss: () {
+          // 只移除当前 Toast，避免误删后来显示的 Toast
+          if (identical(_entry, entry)) {
+            entry.remove();
+            _entry = null;
+            _timer?.cancel();
+            _timer = null;
+          }
+        },
       ),
-    ],
-  ),
+    );
 
-  builder: ButterToast.init(),
-  home: MyHomePage(),
-)
+    // 保存并插入 OverlayEntry
+    _entry = entry;
+    Overlay.of(context).insert(entry);
+
+    // 2 秒后播放退出动画
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (identical(_entry, entry)) {
+        animationKey.currentState?.hide();
+      }
+    });
+  }
+}
+
+// Toast 动画组件
+class _ToastAnimation extends StatefulWidget {
+  const _ToastAnimation({
+    super.key,
+    required this.message,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  State<_ToastAnimation> createState() => _ToastAnimationState();
+}
+
+class _ToastAnimationState extends State<_ToastAnimation> {
+  bool _visible = false;
+  bool _isHiding = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // 等待第一帧渲染完成后启动进入动画
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() => _visible = true);
+      }
+    });
+  }
+
+  // 隐藏 Toast
+  void hide() {
+    if (_isHiding || !mounted) return;
+
+    _isHiding = true;
+    setState(() => _visible = false);
+
+    // 等待退出动画播放完成后移除组件
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted) {
+        widget.onDismiss();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: AnimatedSlide(
+            // 从下方轻微向上移动
+            offset: _visible ? Offset.zero : const Offset(0, 0.3),
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              // 透明度从 0 逐渐变为 1
+              opacity: _visible ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    widget.message,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 ```
 
-这里：
+**主要实现原理：**
 
-- `style`：设置全局提示框样式。
-- `position`：设置全局显示位置。
-- `duration`：设置全局显示时长。
-- `pillColor`：设置胶囊形提示框的背景颜色。
-- `pillForegroundColor`：设置胶囊形提示框的前景颜色（例如文字和图标）。
+- `OverlayEntry`：在当前页面上方插入一个独立的提示组件。
+- `Center`：让提示组件显示在屏幕中央。
+- `AnimatedSlide`：实现从下往上的移动动画。
+- `AnimatedOpacity`：实现逐渐显现和消失的透明度动画。
+- `Timer`：控制提示显示时间，默认 2 秒。
+- `BoxConstraints`：限制最大宽度为 300，避免长文本占据过宽的区域。
+- `GlobalKey`：获取动画组件的状态，以便在指定时间后调用 `hide()`。
 
-### 4.19.3 基本使用
+### 4.19.2 调用组件
 
-`ButterToast.show()` 通常用于在用户执行操作后显示简短的消息提示，例如按钮点击后的操作结果、表单验证结果以及网络请求的成功或失败信息。
+首先，在需要使用 ToastBird 的 Dart 文件中导入组件：
+
+```dart
+import 'widgets/toast_bird.dart';
+```
+
+然后，在按钮的点击事件中调用：
 
 ```dart
 ElevatedButton(
   onPressed: () {
-    ButterToast.show('操作成功！');
+    ToastBird.show(context, '操作成功！');
   },
-  child: Text('显示 Toast'),
+  child: const Text('显示 Toast'),
 )
 ```
+
+也可以显示较长的提示文字：
+
+```dart
+ToastBird.show(
+  context,
+  '这是一段比较长的提示文字，当文字超过最大宽度时，会自动换行显示。',
+);
+```
+
+### 4.19.3 自定义显示时间
+
+如果希望调整 Toast 的显示时间，可以修改 `ToastBird.show()` 中的定时器：
+
+```dart
+_timer = Timer(const Duration(seconds: 2), () {
+  if (identical(_entry, entry)) {
+    animationKey.currentState?.hide();
+  }
+});
+```
+
+例如，将 `seconds: 2` 修改为 `seconds: 3`，即可让提示多显示 1 秒。
+
+动画持续时间则由 `AnimatedSlide` 和 `AnimatedOpacity` 的 `duration` 控制。
+
+### 4.19.4 注意事项
+
+1. `ToastBird.show()` 需要传入有效的 `BuildContext`，通常在页面按钮点击事件中调用。
+2. 连续调用 `ToastBird.show()` 时，会先移除之前的提示，再显示新的提示。
+3. 该组件使用 Flutter 自带的 Widget 实现，不需要安装第三方插件，可以用于 Android、iOS、Windows、macOS 和 Web。
+4. 该组件属于应用内部的自定义提示，不是调用 Android 或 iOS 系统原生 Toast。
 
 ## 4.20 本章小结
 
 本章介绍了 Flutter 开发中常用的 UI 组件：
 
-- 基础显示组件：`Text`、`SelectableText`、`Image`、`Icon`、`Card`、`Table`。
+- 基础显示组件：`Text`、`SelectableText`、`SelectionArea`、`Image`、`Icon`、`Card`、`Table`、`ListTile`。
 - 交互组件：`Button`、`TextField`、`Checkbox`、`Radio`、`Switch`、`Slider`。
 - 滚动组件：`ListView`、`GridView`、`SingleChildScrollView`、`TabBarView`。
 - 导航组件：`TabBar`、`Drawer`、`DropdownMenu`。
-- 提示组件：`CircularProgressIndicator`、`showDialog()`、`ButterToast.show()`。
+- 提示组件：`CircularProgressIndicator`、`showDialog()`、`ToastBird.show()`（自定义组件）。
 
 # 第五章 UI 进阶
 
@@ -2933,7 +3168,7 @@ ExpansionTile(
     ListTile(title: Text('Flutter 是跨平台 UI 框架')),
   ],
 )
-````
+```
 
 **通过 Controller 控制展开和折叠**
 
@@ -3503,7 +3738,13 @@ Material(
   color: Colors.transparent, // 设置透明背景
   child: InkWell(
     onTap: () {
-      print('组件被点击了');
+      print('单击');
+    },
+    onDoubleTap: () {
+      print('双击');
+    },
+    onLongPress: () {
+      print('长按');
     },
     child: Container(
       padding: EdgeInsets.all(20),
@@ -3513,7 +3754,7 @@ Material(
 )
 ```
 
-`InkWell` 通常需要放在 `Material` 组件内部，才能正常显示水波纹效果。
+**注意：** `InkWell` 通常需要放在 `Material` 组件内部，才能正常显示水波纹效果。
 
 ### 7.3.2 自定义水波纹样式
 
@@ -5172,7 +5413,7 @@ Future<void> readText() async {
 ### 10.6.3 完整示例
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 class ClipboardPage extends StatelessWidget {
@@ -5371,7 +5612,7 @@ flutter pub add go_router
 可以在项目中创建 `router.dart`，统一管理页面路由。
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 // 路由配置
@@ -5701,9 +5942,9 @@ Flutter Web 首次打开时，需要下载并加载 Flutter 引擎、Dart 编译
 
   /* 圆形加载圈 */
   .loader {
-    width: 40px;
-    height: 40px;
-    border: 4px solid #eeeeee;
+    width: 200px;
+    height: 200px;
+    border: 20px solid #eeeeee;
     border-top-color: #2196f3;
     border-radius: 50%;
     animation: spin 1s linear infinite;
@@ -5720,7 +5961,7 @@ Flutter Web 首次打开时，需要下载并加载 Flutter 引擎、Dart 编译
   .loading-text {
     margin-top: 15px;
     color: #666666;
-    font-size: 14px;
+    font-size: 60px;
   }
 </style>
 ```
