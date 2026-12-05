@@ -5215,7 +5215,7 @@ Flutter 原生的 `Navigator` 可以实现页面跳转，但在 Web 开发中，
 
 ### 11.5.1 安装插件
 
-```dart
+```bash
 flutter pub add go_router
 ```
 
