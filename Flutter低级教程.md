@@ -239,7 +239,154 @@ flutter pub upgrade
 flutter pub outdated
 ```
 
-## 1.5 Flutter 项目目录结构简介
+## 1.5 Flutter 项目构建
+
+Flutter 项目构建是指将 Flutter 源代码编译成可以在不同平台运行或发布的程序。
+
+Flutter 支持 Android、iOS、Windows、macOS、Linux 和 Web 等平台。
+
+### 1.5.1 构建 Android 应用
+
+在项目根目录下执行：
+
+```bash
+// 构建 APK 安装包
+flutter build apk
+
+// 构建 APK（按 CPU 架构拆分）
+flutter build apk --split-per-abi
+
+// 构建 Android App Bundle（用于 Google Play 发布）
+flutter build appbundle
+```
+
+构建完成后，文件通常位于：
+
+```
+build/app/outputs/flutter-apk/
+build/app/outputs/bundle/release/
+```
+
+### 1.5.2 构建 iOS 应用
+
+在 macOS 环境下执行：
+
+```bash
+// 构建 iOS 应用
+flutter build ios
+
+// 构建 IPA 安装包
+flutter build ipa
+```
+
+构建完成后，相关文件通常位于：
+
+```
+build/ios/
+build/ios/ipa/
+```
+
+注意：iOS 应用必须使用 macOS 和 Xcode 进行构建。
+
+### 1.5.3 构建 Windows 应用
+
+在 Windows 环境下执行：
+
+```bash
+flutter build windows
+```
+
+构建完成后，程序通常位于：
+
+```
+build/windows/x64/runner/Release/
+```
+
+该目录包含 `.exe` 可执行文件以及运行所需的动态链接库和资源文件，需要将整个目录一起分发。
+
+### 1.5.4 构建 macOS 应用
+
+在 macOS 环境下执行：
+
+```bash
+flutter build macos
+```
+
+构建完成后，应用通常位于：
+
+```
+build/macos/Build/Products/Release/
+```
+
+### 1.5.5 构建 Linux 应用
+
+在 Linux 环境下执行：
+
+```bash
+flutter build linux
+```
+
+构建完成后，程序通常位于：
+
+```
+build/linux/x64/release/bundle/
+```
+
+需要将整个 `bundle` 目录一起分发。
+
+### 1.5.6 构建 Web 应用
+
+在项目根目录下执行：
+
+```bash
+flutter build web --wasm
+```
+
+构建完成后，生成的网页文件位于：
+
+```
+build/web/
+```
+
+该目录包含 HTML、JavaScript、资源文件等，可以部署到 Nginx 等 Web 服务器上，通过浏览器访问。
+
+### 1.5.7 常用构建参数
+
+Flutter 提供了一些常用的构建参数：
+
+```bash
+// 指定构建模式
+flutter build apk --release
+flutter build apk --debug
+flutter build apk --profile
+
+// 指定 Dart 入口文件
+flutter build apk -t lib/main_dev.dart
+
+// 指定应用版本号
+flutter build apk --build-name=1.0.0 --build-number=1
+
+// 输出详细的构建日志，方便排查错误
+flutter build apk --verbose
+
+// 清理之前的构建文件
+flutter clean
+```
+
+**注意：**
+
+- `--release`：使用 Release 模式构建，适合正式发布。
+- `--debug`：使用 Debug 模式构建，适合开发和调试。
+- `--profile`：使用 Profile 模式构建，主要用于性能分析。
+- `-t`：指定 Dart 入口文件。
+- `--build-name`：设置应用版本名称。
+- `--build-number`：设置应用内部构建版本号。
+- `--verbose`：输出详细的构建日志，方便排查构建过程中的错误。
+- `flutter clean`：清理之前生成的构建文件，不会删除项目源代码。
+
+`flutter build` 默认使用 Release 模式，因此正式发布时通常不需要额外指定 `--release`。
+
+## 1.6 Flutter 项目目录结构简介
 
 使用 `flutter create` 创建项目后，会自动生成一系列文件和文件夹。
 
@@ -5376,7 +5523,7 @@ flutter build web --release
 WebAssembly 构建（推荐）：
 
 ```bash
-flutter build web --wasm --release
+flutter build web --wasm --release --verbose
 ```
 
 其中：
