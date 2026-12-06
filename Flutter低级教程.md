@@ -5667,13 +5667,15 @@ final GoRouter router = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      name: 'home',
-      builder: (context, state) => const HomePage(),
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: const HomePage(),
+      ),
     ),
     GoRoute(
       path: '/about',
-      name: 'about',
-      builder: (context, state) => const AboutPage(),
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: const AboutPage(),
+      ),
     ),
   ],
 );
