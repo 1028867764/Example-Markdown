@@ -3466,13 +3466,59 @@ ElevatedButton(
 - 点击系统返回键，也可以关闭当前页面。
 - 只有当导航堆栈中存在上一个页面时，才能正常返回。
 
-## 6.4 页面间传递参数
+## 6.4 iOS 风格的页面跳转效果
+
+默认情况下，`MaterialPageRoute` 会根据平台采用不同的页面转场动画。
+
+如果希望页面统一采用 iOS 风格的左右滑动效果，可以使用 `cupertino_ui` 组件库提供的 `CupertinoPageRoute`。
+
+### 6.4.1 导入组件库
+
+```bash
+flutter pub add cupertino_ui
+```
+
+导入：
+
+```dart
+import 'package:cupertino_ui/cupertino_ui.dart';
+```
+
+### 6.4.2 使用 CupertinoPageRoute
+
+将原来的 `MaterialPageRoute` 替换为 `CupertinoPageRoute`：
+
+```dart
+Navigator.push(
+  context,
+  CupertinoPageRoute(
+    builder: (context) => const SecondPage(),
+  ),
+);
+```
+
+页面返回仍然使用原来的 `Navigator.pop()`：
+
+```dart
+Navigator.pop(context);
+```
+
+### 6.4.3 页面转场效果
+
+使用 `CupertinoPageRoute` 时：
+
+- **push：** 新页面从屏幕右侧向左滑入。
+- **pop：** 当前页面向屏幕右侧滑出，返回上一页面。
+
+这种转场效果模拟了 iOS 原生应用的页面导航体验，即使在 Windows 和 Web 平台上，也可以体验类似的左右滑动效果。
+
+## 6.5 页面间传递参数
 
 页面之间可以通过构造函数传递参数。
 
 例如，从首页跳转到详情页时，将商品名称和价格传递给详情页。
 
-### 6.4.1 构造函数传递参数（StatelessWidget）
+### 6.5.1 构造函数传递参数（StatelessWidget）
 
 ```dart
 // 首页
@@ -3489,7 +3535,7 @@ class HomePage extends StatelessWidget {
             // 跳转时通过构造函数传递参数
             Navigator.push(
               context,
-              MaterialPageRoute(
+              CupertinoPageRoute(
                 builder: (context) => const DetailPage(
                   name: '苹果',
                   price: 5.5,
@@ -3534,7 +3580,7 @@ class DetailPage extends StatelessWidget {
 }
 ```
 
-### 6.4.2 构造函数传递参数（StatefulWidget）
+### 6.5.2 构造函数传递参数（StatefulWidget）
 
 对于 `StatefulWidget`，构造函数接收的参数需要定义在 `StatefulWidget` 部分。
 
@@ -3583,7 +3629,7 @@ class _DetailPageState extends State<DetailPage> {
 - `State` 类自身定义的属性，则可以直接通过属性名访问，无需添加 `widget.` 前缀。
 - `widget` 代表当前 `State` 对应的 `StatefulWidget` 实例。
 
-### 6.4.3 页面返回时传递数据
+### 6.5.3 页面返回时传递数据
 
 除了跳转时传递参数，也可以在返回上一页时传递数据。
 
@@ -3598,7 +3644,7 @@ ElevatedButton(
     // 跳转到选择页面，并等待返回结果
     final result = await Navigator.push<String>(
       context,
-      MaterialPageRoute(
+      CupertinoPageRoute(
         builder: (context) => const SelectPage(),
       ),
     );
