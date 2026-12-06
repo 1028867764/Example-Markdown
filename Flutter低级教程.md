@@ -5789,13 +5789,13 @@ Flutter Web 项目开发完成后，需要将 Dart 代码编译成浏览器能�
 
 ### 11.7.1 开发调试
 
-使用 Chrome 运行 Web 项目：
+使用 Chrome 运行 Web 项目(推荐)：
 
 ```bash
 flutter run -d chrome
 ```
 
-也可以使用 WebAssembly 进行开发调试（推荐）：
+也可以使用 WebAssembly 进行开发调试：
 
 ```bash
 flutter run -d chrome --wasm
@@ -6046,3 +6046,172 @@ Flutter Web 首次打开时，需要下载并加载 Flutter 引擎、Dart 编译
 - 不需要自行创建或修改 `flutter_bootstrap.js`，保留 Flutter 项目默认生成的启动脚本即可。
 - `flutter-first-frame` 表示 Flutter 已经完成首帧渲染，并不代表页面中的网络请求、图片等资源全部加载完成。
 - 这是浏览器 HTML 层面的加载界面，而不是 Flutter 的 `CircularProgressIndicator`，主要用于改善 Web 应用首次启动时的视觉体验。
+
+## 11.11 鼠标滚轮平滑滚动
+
+在开发 Flutter Desktop、Flutter Web 时，你是否遇到过，使用鼠标滚轮浏览页面时，可能会出现滚动不够连贯，像一格一格跳动，有时还一抖一抖的情况？
+
+**造成这种情况的原因：**
+
+Flutter 默认的滚动机制主要负责响应滚动输入并更新页面位置，而桌面端鼠标滚轮通常以离散的滚动事件传递滚动量。Flutter 对这些滚动事件的处理方式与普通 HTML 网页的原生滚动机制有所不同，因此在某些设备和浏览器环境下，可能出现滚动不够连贯的情况。
+
+**别急，以下是解决方法：**
+
+可以使用第三方插件 `scroll_animator` 改善滚动体验。它能够为鼠标滚轮、触控板和键盘等滚动操作添加平滑动画。
+
+### 11.11.1 安装依赖
+
+在项目终端中执行：
+
+```bash
+flutter pub add scroll_animator
+```
+
+然后在需要使用的 Dart 文件中导入：
+
+```dart
+import 'package:scroll_animator/scroll_animator.dart';
+```
+
+### 11.11.2 配置滚动动画
+
+在 `MaterialApp` 或 `MaterialApp.router` 中配置 `AnimatedScrollAction`，用于处理通过 `ScrollIntent` 触发的动画滚动操作。
+
+例如：
+
+```dart
+MaterialApp(
+  actions: {
+    ...WidgetsApp.defaultActions,
+    ScrollIntent: AnimatedScrollAction(),
+  },
+  home: const HomePage(),
+);
+```
+
+或者是：
+
+```dart
+MaterialApp.router(
+  routerConfig: router,
+  actions: {
+    ...WidgetsApp.defaultActions,
+    ScrollIntent: AnimatedScrollAction(),
+  },
+);
+```
+
+其中：
+
+- `AnimatedScrollAction`：为通过 `ScrollIntent` 触发的滚动操作添加动画处理。
+- `WidgetsApp.defaultActions`：保留 Flutter 默认的操作配置，避免覆盖原有行为。
+
+### 11.11.3 在 go_router 中使用平滑滚动
+
+如果项目使用 `go_router` 管理路由，可以在每个需要平滑滚动的路由页面外层分别包裹 `AnimatedPrimaryScrollController`。
+
+例如：
+
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:scroll_animator/scroll_animator.dart';
+
+// 配置路由
+final GoRouter router = GoRouter(
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (context, state) {
+        return AnimatedPrimaryScrollController(
+          animationFactory: const ChromiumEaseInOut(),
+          child: const HomePage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/article',
+      builder: (context, state) {
+        return AnimatedPrimaryScrollController(
+          animationFactory: const ChromiumEaseInOut(),
+          child: const ArticlePage(),
+        );
+      },
+    ),
+  ],
+);
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      routerConfig: router,
+      actions: {
+        ...WidgetsApp.defaultActions,
+        ScrollIntent: AnimatedScrollAction(),
+      },
+    );
+  }
+}
+
+// 首页
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('首页')),
+      body: ListView.builder(
+        primary: true, // 使用外层提供的动画滚动控制器
+        itemCount: 100,
+        itemBuilder: (context, index) {
+          return ListTile(
+            title: Text('首页第 ${index + 1} 项'),
+            onTap: () => context.push('/article'),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// 文章页
+class ArticlePage extends StatelessWidget {
+  const ArticlePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('文章页')),
+      body: ListView.builder(
+        primary: true, // 使用外层提供的动画滚动控制器
+        itemCount: 100,
+        itemBuilder: (context, index) {
+          return ListTile(
+            title: Text('文章内容 ${index + 1}'),
+          );
+        },
+      ),
+    );
+  }
+}
+```
+
+其中：
+
+- `AnimatedPrimaryScrollController`：为子组件提供动画滚动控制器，并自动管理其生命周期。
+- `animationFactory`：用于指定滚动动画效果。例如，`ChromiumEaseInOut` 可以实现类似 Chromium 浏览器的缓动滚动效果。
+- 每个路由页面分别使用 `AnimatedPrimaryScrollController` 包裹。
+- `primary: true`：让可滚动组件使用外层提供的滚动控制器。支持该属性的组件包括：
+  - `ListView`
+  - `GridView`
+  - `SingleChildScrollView`
+  - `CustomScrollView`
+- 页面仍然可以使用 `StatelessWidget`，不需要自行创建和释放控制器。
