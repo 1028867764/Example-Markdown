@@ -3878,16 +3878,22 @@ class _ScrollPageState extends State<ScrollPage> {
 ### 7.4.2 获取滚动位置
 
 ```dart
-controller.addListener(() {
-  print('当前滚动位置：${controller.offset}');
-  print('最大滚动范围：${controller.position.maxScrollExtent}');
-});
+@override
+void initState() {
+  super.initState();
+  controller.addListener(() {
+    print('当前滚动位置：${controller.offset}');
+    print('最大滚动范围：${controller.position.maxScrollExtent}');
+  });
+}
 ```
 
 - `offset`：当前滚动偏移量。
 - `position.maxScrollExtent`：最大滚动范围。
 
 注意：上述监听代码通常放在 `initState()` 中进行注册，不要直接放在 `build()` 中重复注册。
+
+
 
 ### 7.4.3 滚动到指定位置
 
@@ -4075,6 +4081,8 @@ TextFormField(
 
 ### 7.6.3 表单输入内容
 
+**获取文本**
+
 可以通过 `TextEditingController` 获取文本输入框中的内容。
 
 ```dart
@@ -4117,13 +4125,33 @@ class _FormPageState extends State<FormPage> {
 }
 ```
 
+**监听文本变化**
+
+`addListener()` 可以监听输入框内容的变化。当用户输入、删除或修改文本时，监听函数都会自动执行。
+
+通常在 `initState()` 中注册监听。
+
+例如：
+
+```dart
+@override
+void initState() {
+  super.initState();
+
+  // 监听文本变化
+  usernameController.addListener(() {
+    print(usernameController.text);
+  });
+}
+```
+
 **TextEditingController 常用属性与方法**
 
 | 属性或方法               | 说明           |
 | ------------------- | ------------ |
 | `.text`             | 获取或设置文本内容    |
 | `.clear()`          | 清空文本内容       |
-| `.addListener()`    | 添加文本变化监听     |
+| `.addListener()`    | 添加文本变化监听，通常放在 `initState()` 中进行注册     |
 
 注意：
 
