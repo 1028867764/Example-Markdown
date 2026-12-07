@@ -4043,7 +4043,7 @@ class _FormPageState extends State<FormPage> {
 
           ElevatedButton(
             onPressed: () {
-              if (formKey.currentState!.validate()) {
+              if (formKey.currentState!.validate()) { // 执行验证
                 print('表单验证通过');
               }
             },
@@ -4056,9 +4056,9 @@ class _FormPageState extends State<FormPage> {
 }
 ```
 
-### 7.6.2 输入验证
+### 7.6.2 编写输入验证规则
 
-`validator` 用于编写输入验证规则：
+`validator` 用于编写输入验证规则，根据用户输入的内容返回验证结果。
 
 ```dart
 TextFormField(
@@ -4067,19 +4067,50 @@ TextFormField(
   ),
   validator: (value) {
     if (value == null || value.isEmpty) {
-      return '请输入邮箱';
+      return '请输入邮箱'; // 验证失败，显示错误提示
     }
 
     if (!value.contains('@')) {
-      return '邮箱格式不正确';
+      return '邮箱格式不正确'; // 验证失败，显示错误提示
     }
 
-    return null; // 验证通过
+    return null; // 返回 null 表示验证通过
   },
 )
 ```
 
-### 7.6.3 表单输入内容
+**补充说明：**
+
+- 返回字符串：表示验证失败，字符串内容会显示在输入框下方。
+- 返回 `null`：表示验证通过。
+- 可以根据需要编写多个验证条件，按照顺序依次检查。
+- 如果有多个输入框，每个 `TextFormField` 都可以设置自己的 `validator`。
+
+### 7.6.3 执行输入验证
+
+通过 `formKey.currentState!.validate()` 可以触发表单验证。
+
+```dart
+ElevatedButton(
+  onPressed: () {
+    if (formKey.currentState!.validate()) {
+      print('表单验证通过');
+    } else {
+      print('表单验证失败');
+    }
+  },
+  child: Text('提交'),
+)
+```
+
+**补充说明：**
+
+- `formKey.currentState`：获取当前表单的状态对象。
+- `validate()` 会一次性验证表单中的所有输入字段。
+- 返回 `true`：所有字段验证通过。
+- 返回 `false`：至少有一个字段验证失败，同时显示对应的错误提示。
+
+### 7.6.4 表单输入内容
 
 **获取文本**
 
