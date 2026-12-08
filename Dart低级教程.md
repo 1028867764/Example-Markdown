@@ -213,7 +213,7 @@ const scores = [1, 2, 3];
 
 **1. late 与 final 的区别**
 
-`final` 用于声明只能赋值一次的变量。如果声明 `final` 变量时没有赋值，就必须在构造函数初始化列表、构造函数体等允许的初始化位置完成初始化，否则会报错。
+`final` 用于声明只能赋值一次的变量。如果声明 `final` 变量时没有赋值，就必须在构造函数初始化列表、构造函数主体等允许的初始化位置完成初始化，否则会报错。
 
 ```dart
 void main() {
@@ -1070,6 +1070,8 @@ print(list); // null
 
 Dart 使用 `if`、`else if` 和 `else` 进行条件判断，根据不同条件执行不同的代码。
 
+### 2.1.1 基本用法
+
 ```dart
 int age = 20;
 
@@ -1095,6 +1097,42 @@ bool isLogin = true;
 if (isLogin) {
   print('已登录');
 }
+```
+
+### 2.1.2 `{}` 的省略
+
+当 `if`、`else if` 或 `else` 分支中只有一条语句时，可以省略花括号 `{}`，无论这条语句是 `print()`、`return` 还是其他语句。
+
+```dart
+// 单行分支可以省略花括号
+if (age >= 18)
+  print('成年人');
+else if (age >= 12)
+  print('青少年');
+else
+  print('儿童');
+
+// 单行 return
+if (age >= 18) return '成年人';
+else if (age >= 12) return '青少年';
+else return '儿童';
+```
+
+**注意：** 如果分支中包含多条语句，即「多行分支」，则必须使用花括号 `{}`。
+
+在 Flutter 中，还可以在组件列表中使用 `if`、`else if` 和 `else`，根据条件显示不同的组件：
+
+```dart
+Column(
+  children: [
+    if (age >= 18)
+      Text('成年人')
+    else if (age >= 12)
+      Text('青少年')
+    else
+      Text('儿童'),
+  ],
+)
 ```
 
 ## 2.2 switch 语句与模式匹配
@@ -1431,7 +1469,7 @@ sayHello();
 - `void`：表示函数没有返回值。
 - `sayHello`：函数名称。
 - `()`：参数列表，可以为空。
-- `{}`：函数体，存放需要执行的代码。
+- `{}`：函数主体，存放需要执行的代码。
 
 函数也可以接收参数：
 
@@ -1597,7 +1635,7 @@ greet('小明');
 
 **2. 箭头函数（Arrow Function）**
 
-当函数体只有一条表达式时，可以使用 `=>` 简化函数的写法。
+当函数主体只有一条表达式时，可以使用 `=>` 简化函数的写法。
 
 ```dart
 // 普通函数
@@ -1727,8 +1765,15 @@ var evenNumbers = numbers.where((number) => number % 2 == 0).toList();
 print(doubled);     // [2, 4, 6, 8, 10]
 print(evenNumbers); // [2, 4]
 ```
+**注意：**
+
+- `.map(函数)`：函数的返回值会被保留，并作为转换后的元素，用于生成新的可迭代对象。
+- `.where(函数)`：函数需要返回布尔值。返回 `true` 时保留元素，返回 `false` 时过滤元素。
+- `.toList()`：将 `Iterable` 转换为 `List`。
 
 ## 3.7 递归函数
+
+### 3.7.1 基本用法
 
 递归（Recursion）是指函数在执行过程中调用自身，通常用于解决可以分解为相同类型子问题的问题。
 
@@ -1748,6 +1793,82 @@ print(factorial(5)); // 120（5 × 4 × 3 × 2 × 1）
 ```
 
 递归虽然可以简化某些问题的代码，但调用层级过深可能导致堆栈溢出，因此需要合理控制递归深度。
+
+### 3.7.2 嵌套 Map 结构的先序遍历
+
+先序遍历（Preorder Traversal）是指先访问根节点，再按照从左到右的顺序递归遍历各个子树。
+
+下面使用嵌套的 `Map` 表示一棵多叉树，并通过递归实现先序遍历：
+
+```dart
+/*
+ * 构建一个树形结构：
+ *
+ *           A
+ *       /   |   \
+ *      B    C    D
+ *     / \        |
+ *    E   F       G
+ */
+
+// 定义一棵树
+Map<String, dynamic> tree = {
+  'value': 'A',
+  'children': [
+    {
+      'value': 'B',
+      'children': [
+        {'value': 'E', 'children': []},
+        {'value': 'F', 'children': []},
+      ],
+    },
+    {'value': 'C', 'children': []},
+    {
+      'value': 'D',
+      'children': [
+        {'value': 'G', 'children': []},
+      ],
+    },
+  ],
+};
+
+// 先序遍历
+void preorder(Map<String, dynamic> node) {
+  print(node['value']); // 访问当前节点
+
+  // 递归遍历子节点
+  for (var child in node['children']) {
+    preorder(child);
+  }
+}
+
+preorder(tree);
+```
+
+输出结果：
+
+```
+A
+B
+E
+F
+C
+D
+G
+```
+
+**理解递归的关键：**
+
+1. 先访问当前节点。
+2. 按照从左到右的顺序遍历当前节点的所有子节点。
+3. 每遇到一个子节点，就调用自身继续遍历。
+4. 当前节点没有子节点时，循环结束，递归返回上一层。
+
+**补充说明：**
+
+- `value`：保存当前节点的数据。
+- `children`：保存当前节点的所有子节点，是一个 `List`。
+- 每个子节点又是一个 `Map`，因此形成多层嵌套的数据结构。
 
 ## 3.8 变量作用域
 
