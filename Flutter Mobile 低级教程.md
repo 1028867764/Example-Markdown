@@ -1231,7 +1231,9 @@ Container(
     borderRadius: BorderRadius.circular(10), // 圆角
     boxShadow: [
       BoxShadow(
-        color: Colors.black.withOpacity(0.2), // 阴影颜色
+        color: Colors.black.withValues( // 阴影颜色
+          alpha: 0.2, // 不透明度，范围 0.0（完全透明）～ 1.0（完全不透明）
+        ),
         blurRadius: 10, // 阴影模糊程度，数值越大越模糊
         spreadRadius: 2, // 阴影扩散范围，正值扩大，负值缩小
         offset: Offset(2, 4), // 阴影偏移量（水平、垂直）
