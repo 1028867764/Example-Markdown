@@ -1715,7 +1715,7 @@ class NavigationExample extends StatelessComponent {
 
 当项目变大后，直接写路径字符串很容易出错。**命名路由**让你给每个路由起一个名字，后续跳转只用名字，路径改了也不用到处改代码。
 
-#### 定义命名路由
+### 定义命名路由
 
 ```dart
 class App extends StatelessComponent {
