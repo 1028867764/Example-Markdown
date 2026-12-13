@@ -620,34 +620,18 @@ Flutter Web 项目开发完成后，需要将 Dart 代码编译成浏览器能�
 flutter run -d chrome
 ```
 
-也可以使用 WebAssembly 进行开发调试：
-
-```bash
-flutter run -d chrome --wasm
-```
-
 ### 3.3.2 Release 构建
 
 普通 JavaScript 构建：
 
 ```bash
-flutter build web --release --web-content-hash --verbose
-```
-
-WebAssembly 构建：
-
-```bash
-flutter build web --wasm --release --web-content-hash --verbose
+flutter build web --release --verbose
 ```
 
 其中：
 
 - `--release` 表示使用发布模式进行构建，也是默认构建模式。
-- `--wasm` 表示启用 WebAssembly 编译，同时生成 JavaScript 回退版本。
-- `--web-content-hash` 表示为编译产物和静态资源生成基于文件内容的哈希标识，文件内容发生变化时，文件名也会相应变化，从而减少浏览器缓存导致的旧版本资源问题。
 - `--verbose` 表示显示详细的构建日志，方便排查构建过程中的问题。
-
-使用 `--wasm` 构建后，Flutter 会在浏览器启动时自动检测 WebAssembly 支持情况，优先使用 WebAssembly，不支持时自动回退到 JavaScript。
 
 构建完成后，生成的文件默认位于：
 
@@ -656,12 +640,6 @@ build/web/
 ```
 
 部署时需要将整个目录中的内容上传到 Web 服务器。
-
-注意：
-
-- 使用 `--wasm` 时，需要检查项目依赖是否兼容 WebAssembly。
-- 不同浏览器对 WebAssembly 的支持情况有所差异。
-- 使用 `--web-content-hash` 后，部署时仍然需要完整更新 `build/web/` 目录，并正确配置 HTML 和启动脚本的缓存策略。
 
 ## 3.4 Nginx 部署 Flutter Web
 
@@ -851,14 +829,15 @@ Flutter Web 首次打开时，需要下载并加载 Flutter 引擎、Dart 编译
   <div class="loading-text">正在加载中，请稍后...</div>
 </div>
 
-<!-- Flutter 首帧渲染完成后隐藏加载界面 -->
 <script>
+  // Flutter 首帧渲染完成后，延迟 500 毫秒隐藏
   window.addEventListener('flutter-first-frame', function () {
-    document.getElementById('loading').style.display = 'none';
+    setTimeout(function () {
+      document.getElementById('loading').style.display = 'none';
+    }, 500);
   });
 </script>
 
-<!-- 使用 Flutter 默认启动脚本 -->
 <script src="flutter_bootstrap.js" async></script>
 ```
 
@@ -867,7 +846,7 @@ Flutter Web 首次打开时，需要下载并加载 Flutter 引擎、Dart 编译
 1. 浏览器打开网页时，首先显示 HTML 中的加载界面。
 2. Flutter 默认启动脚本开始加载 Flutter 引擎和应用资源。
 3. Flutter 完成初始化并绘制第一帧后，触发 `flutter-first-frame` 事件。
-4. 浏览器监听到该事件，自动隐藏加载界面，显示 Flutter 应用。
+4. 浏览器监听到该事件，延迟 500 毫秒自动隐藏加载界面，显示 Flutter 应用。
 
 注意：
 
