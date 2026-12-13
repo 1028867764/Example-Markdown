@@ -245,6 +245,8 @@ Flutter 项目构建是指将 Flutter 源代码编译成可以在不同平台运
 
 Flutter 支持 Android、iOS、Windows、macOS、Linux 和 Web 等平台。
 
+由于本教程重点介绍 Flutter 移动端的开发，所以下面只介绍 Android、iOS 这两个平台的项目构建方式。
+
 ### 1.5.1 构建 Android 应用
 
 在项目根目录下执行：
@@ -288,69 +290,7 @@ build/ios/ipa/
 
 注意：iOS 应用必须使用 macOS 和 Xcode 进行构建。
 
-### 1.5.3 构建 Windows 应用
-
-在 Windows 环境下执行：
-
-```bash
-flutter build windows
-```
-
-构建完成后，程序通常位于：
-
-```
-build/windows/x64/runner/Release/
-```
-
-该目录包含 `.exe` 可执行文件以及运行所需的动态链接库和资源文件，需要将整个目录一起分发。
-
-### 1.5.4 构建 macOS 应用
-
-在 macOS 环境下执行：
-
-```bash
-flutter build macos
-```
-
-构建完成后，应用通常位于：
-
-```
-build/macos/Build/Products/Release/
-```
-
-### 1.5.5 构建 Linux 应用
-
-在 Linux 环境下执行：
-
-```bash
-flutter build linux
-```
-
-构建完成后，程序通常位于：
-
-```
-build/linux/x64/release/bundle/
-```
-
-需要将整个 `bundle` 目录一起分发。
-
-### 1.5.6 构建 Web 应用
-
-在项目根目录下执行：
-
-```bash
-flutter build web --wasm
-```
-
-构建完成后，生成的网页文件位于：
-
-```
-build/web/
-```
-
-该目录包含 HTML、JavaScript、资源文件等，可以部署到 Nginx 等 Web 服务器上，通过浏览器访问。
-
-### 1.5.7 常用构建参数
+### 1.5.3 常用构建参数
 
 Flutter 提供了一些常用的构建参数：
 

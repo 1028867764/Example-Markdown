@@ -614,7 +614,7 @@ Flutter Web 项目开发完成后，需要将 Dart 代码编译成浏览器能�
 
 ### 3.3.1 开发调试
 
-使用 Chrome 运行 Web 项目(推荐)：
+使用 Chrome 运行 Web 项目：
 
 ```bash
 flutter run -d chrome
@@ -631,19 +631,21 @@ flutter run -d chrome --wasm
 普通 JavaScript 构建：
 
 ```bash
-flutter build web --release
+flutter build web --release --web-content-hash --verbose
 ```
 
-WebAssembly 构建（推荐）：
+WebAssembly 构建：
 
 ```bash
-flutter build web --wasm --release --verbose
+flutter build web --wasm --release --web-content-hash --verbose
 ```
 
 其中：
 
 - `--release` 表示使用发布模式进行构建，也是默认构建模式。
 - `--wasm` 表示启用 WebAssembly 编译，同时生成 JavaScript 回退版本。
+- `--web-content-hash` 表示为编译产物和静态资源生成基于文件内容的哈希标识，文件内容发生变化时，文件名也会相应变化，从而减少浏览器缓存导致的旧版本资源问题。
+- `--verbose` 表示显示详细的构建日志，方便排查构建过程中的问题。
 
 使用 `--wasm` 构建后，Flutter 会在浏览器启动时自动检测 WebAssembly 支持情况，优先使用 WebAssembly，不支持时自动回退到 JavaScript。
 
@@ -659,6 +661,7 @@ build/web/
 
 - 使用 `--wasm` 时，需要检查项目依赖是否兼容 WebAssembly。
 - 不同浏览器对 WebAssembly 的支持情况有所差异。
+- 使用 `--web-content-hash` 后，部署时仍然需要完整更新 `build/web/` 目录，并正确配置 HTML 和启动脚本的缓存策略。
 
 ## 3.4 Nginx 部署 Flutter Web
 
