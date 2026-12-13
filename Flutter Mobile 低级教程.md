@@ -4690,18 +4690,18 @@ HTTP 状态码用于表示服务器处理请求的结果。
 
 注意：HTTP 状态码与 Dio 异常类型不是同一个概念。例如，服务器返回 404 时，Dio 默认会将其作为 `DioExceptionType.badResponse` 异常处理。
 
-## 9.5 请求中间件与统一封装
+## 9.5 请求拦截器与统一封装
 
 在实际项目中，通常会有大量网络请求。如果每次请求都单独配置请求头、处理异常和添加身份认证信息，会产生很多重复代码。
 
-因此，可以通过 Dio 的中间件和统一封装来集中管理网络请求。
+因此，可以通过 Dio 的拦截器和统一封装来集中管理网络请求。
 
-### 9.5.1 请求中间件
+### 9.5.1 请求拦截器
 
-请求中间件可以在请求发送之前执行一些操作，例如添加请求头、身份认证信息和日志。
+请求拦截器可以在请求发送之前执行一些操作，例如添加请求头、身份认证信息和日志。
 
 ```dart
-// 添加请求中间件
+// 添加请求拦截器
 dio.interceptors.add(
   InterceptorsWrapper(
     onRequest: (options, handler) {
@@ -4885,7 +4885,9 @@ await storage.delete(
 );
 ```
 
-相比普通的本地键值存储，安全存储插件利用 Android 和 iOS 提供的安全存储机制保存敏感数据。
+相比普通的本地键值存储，安全存储插件利用 Android、iOS、Windows 和 macOS 提供的安全存储机制保存敏感数据。
+
+**注意：** `flutter_secure_storage` 不仅支持 Android、iOS、Windows、macOS 和 Linux，也支持 Web，但 Web 端的安全性与移动端和桌面端有所不同，目前仍属于实验性支持。
 
 ### 9.6.3 请求头携带 Token
 
@@ -4927,11 +4929,11 @@ final dio = Dio(
 );
 ```
 
-### 9.6.4 使用中间件自动添加 Token
+### 9.6.4 使用拦截器自动添加 Token
 
 如果每次请求都手动添加 Token，会产生重复代码。
 
-可以通过请求中间件自动读取 Token 并添加到请求头中。
+可以通过请求拦截器自动读取 Token 并添加到请求头中。
 
 ```dart
 import 'package:dio/dio.dart';
@@ -4945,7 +4947,7 @@ final dio = Dio(
 
 final storage = FlutterSecureStorage();
 
-// 添加请求中间件
+// 添加请求拦截器
 dio.interceptors.add(
   InterceptorsWrapper(
     onRequest: (options, handler) async {
