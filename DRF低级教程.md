@@ -534,7 +534,7 @@ class Publisher(models.Model): # 继承 models.Model
 
 class Tag(models.Model):
     # CharField：存储标签名称。
-    # verbose_name 选项，用于设置字段的显示名称，主要用于 Django Admin 后台和表单中，让字段名称更加直观。
+    # verbose_name 选项，设置字段的显示名称，主要用于 Django Admin 后台和表单中，让字段名称更加直观。
     # 例如，这里将 name 字段显示为「标签名称」，而不是默认的 name。
     name = models.CharField(max_length=50, verbose_name='标签名称')
 
@@ -622,13 +622,16 @@ python manage.py makemigrations
 python manage.py migrate
 ```
 
-## 3.2 反向查询
+## 3.2 查询
 
-一般来说，外Model查询内Model，只需 `OuterModel.关联字段` 就能拿到实例；
+### 3.2.1 正向查询和反向查询
 
-而反之却不能直接查询，需先在字段内设置 `related_name` 选项，然后写成 `InnerModel.related_name.all()` 的样式才能达到目的。
+一般来说，外Model查询内Model（正向查询），只需 `OuterModel.关联字段` 就能拿到实例；
+
+而反之（反向查询）却不能直接查询，需先在字段内设置 `related_name` 选项，然后写成 `InnerModel.related_name.all()` 的样式才能达到目的。
 
 常见于 `ForeignKey`，例如之前的：
+
 ```python
 # models.py 
 
@@ -668,7 +671,77 @@ for book in books:
     print(book.title)
 ```
 
-⚠️ 另外要注意，在 `ManyToManyField` 中，当 symmetrical = True（默认）的时候，没有反向查询名字，两边都直接用同一个字段名查。因为关系是对等的：A 和 B 互相绑定，不分 “主、反”。
+### 3.2.2 自关联
+
+`ForeignKey("self")` 是 Django ORM 的一种特殊写法，表示：**当前模型关联当前模型自身。**
+
+也叫作**自关联（Self-referential relationship）**。
+
+**自关联**常应用于评论回复（多对一）、用户关注（多对多）等场景。
+
+例如：
+
+```python
+class Comment(models.Model):
+    content = models.TextField()
+
+    # 评论可以关联另一条评论
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies"
+    )
+```
+
+**1. 实际用途**
+
+例如有以下评论：
+
+| ID | 内容     | parent_id |
+| -- | ------ | --------- |
+| 1  | 这篇文章不错 | NULL      |
+| 2  | 确实写得很好 | 1         |
+| 3  | 谢谢认可   | 1         |
+| 4  | 我也觉得   | NULL      |
+
+其中：
+
+- ID 1：一级评论，没有父评论。
+- ID 2：回复 ID 1。
+- ID 3：也是回复 ID 1。
+- ID 4：另一条一级评论。
+
+**2. `related_name="replies"` 的作用**
+
+它定义反向关联的名称。
+
+因此，可以直接通过一级评论获取它的回复：
+
+```python
+comment = Comment.objects.get(id=1)
+
+# 获取 ID 1 的所有回复
+replies = comment.replies.all()
+```
+
+而：
+
+```python
+comment.parent
+```
+
+则可以获取当前评论所回复的父评论。
+
+Django 的 `ManyToManyField` 同样支持自关联，写法也是 `"self"`。
+
+### 3.2.3 多对多对称
+
+另外要注意，在 `ManyToManyField` 中，当 symmetrical = True（默认）的时候，没有反向查询名字，两边都直接用同一个字段名查。因为关系是对等的：A 和 B 互相绑定，不分 “主、反”。
+
+例如：
+
 ```python
 from django.db import models
 
