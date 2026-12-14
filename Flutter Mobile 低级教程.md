@@ -2104,7 +2104,6 @@ IconButton(
 
 ### 4.6.5 注意
 
-
 - `onPressed`：设置按钮点击时执行的函数。
 - 将 `onPressed` 设置为 `null`，可以禁用按钮。
 
@@ -2112,23 +2111,64 @@ IconButton(
 
 `TextField` 用于接收用户输入的文本。
 
+### 4.7.1 基本用法
+
 ```dart
-TextField(
-  decoration: InputDecoration(
-    labelText: '用户名',          // 输入框标签
-    hintText: '请输入用户名',     // 提示文字
-    prefixIcon: Icon(Icons.person), // 前缀图标
-    border: OutlineInputBorder(), // 边框样式
-  ),
+Column(
+  children: [
+    // 用户名输入框
+    TextField(
+      keyboardType: TextInputType.text, // 设置键盘类型
+      decoration: InputDecoration(
+        labelText: '用户名',  // 输入框标签
+        hintText: '请输入用户名', // 提示文字
+        prefixIcon: Icon(Icons.person), // 前缀图标
+        border: OutlineInputBorder(), // 边框样式
+      ),
+      onChanged: (value) {
+        print('用户名变化：$value'); // 输入内容变化时触发
+      },
+      onSubmitted: (value) {
+        print('用户名提交：$value'); // 按下键盘提交键（回车键）时触发
+      },
+    ),
+
+    SizedBox(height: 16),
+
+    // 密码输入框
+    TextField(
+      obscureText: true, // 隐藏输入内容
+      decoration: InputDecoration(
+        labelText: '密码',
+        hintText: '请输入密码',
+        prefixIcon: Icon(Icons.lock),
+        border: OutlineInputBorder(),
+      ),
+      onChanged: (value) {
+        print('密码发生变化');
+      },
+      onSubmitted: (value) {
+        print('密码已提交');
+      },
+    ),
+  ],
 )
 ```
+- `keyboardType`：设置键盘类型，例如 `TextInputType.text` 表示普通文本键盘，`TextInputType.number` 表示数字键盘。
 
-**获取用户输入的内容**
+### 4.7.2 获取用户输入的内容
 
 可以使用 `TextEditingController` 获取和控制输入框中的文本。
 
 ```dart
 final TextEditingController controller = TextEditingController();
+
+TextField(
+  controller: controller, // 将控制器绑定到输入框
+  decoration: InputDecoration(
+    hintText: '请输入内容',
+  ),
+)
 
 // 获取输入内容
 print(controller.text);
@@ -2136,28 +2176,11 @@ print(controller.text);
 // 清空输入框
 controller.clear();
 
-// 将控制器绑定到输入框
-TextField(
-  controller: controller,
-  decoration: InputDecoration(
-    hintText: '请输入内容',
-  ),
-)
-```
-
-注意：
-
-- `controller`：用于获取、设置和清空输入内容。
-- `obscureText: true`：隐藏输入内容，常用于密码输入框。
-- `keyboardType`：设置键盘类型，例如数字键盘。
-
-```dart
-TextField(
-  obscureText: true, // 隐藏输入内容
-  decoration: InputDecoration(
-    labelText: '密码',
-  ),
-)
+@override
+  void dispose() {
+    controller.dispose(); // 别忘了释放控制器资源
+    super.dispose();
+  }
 ```
 
 ## 4.8 Checkbox 和 Radio
@@ -4052,26 +4075,17 @@ ElevatedButton(
 - 返回 `true`：所有字段验证通过。
 - 返回 `false`：至少有一个字段验证失败，同时显示对应的错误提示。
 
-### 7.6.4 表单输入内容
+### 7.6.4 TextField 和 TextFormField
 
-**获取文本**
-
-可以通过 `TextEditingController` 获取文本输入框中的内容。
+`TextFormField` 同样可以通过 `controller` 属性绑定 `TextEditingController`，用法和 `TextField` 一样，记得在 `dispose()` 中释放：
 
 ```dart
-class FormPage extends StatefulWidget {
-  const FormPage({super.key});
-
-  @override
-  State<FormPage> createState() => _FormPageState();
-}
-
-class _FormPageState extends State<FormPage> {
-  final TextEditingController usernameController = TextEditingController();
+class _DemoState extends State<Demo> {
+  final TextEditingController _controller = TextEditingController(text: '初始值');
 
   @override
   void dispose() {
-    usernameController.dispose(); // 释放控制器资源
+    _controller.dispose();
     super.dispose();
   }
 
@@ -4079,54 +4093,19 @@ class _FormPageState extends State<FormPage> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        TextField(
-          controller: usernameController,
-          decoration: InputDecoration(
-            labelText: '用户名',
-          ),
+        TextFormField(
+          controller: _controller,
+          validator: (value) => (value == null || value.isEmpty) ? '不能为空' : null,
         ),
-
         ElevatedButton(
-          onPressed: () {
-            print(usernameController.text); // 获取输入内容
-          },
-          child: Text('获取用户名'),
+          onPressed: () => print('当前内容: ${_controller.text}'),
+          child: const Text('读取内容'),
         ),
       ],
     );
   }
 }
 ```
-
-**监听文本变化**
-
-`addListener()` 可以监听输入框内容的变化。当用户输入、删除或修改文本时，监听函数都会自动执行。
-
-通常在 `initState()` 中注册监听。
-
-例如：
-
-```dart
-@override
-void initState() {
-  super.initState();
-
-  // 监听文本变化
-  usernameController.addListener(() {
-    print(usernameController.text);
-  });
-}
-```
-
-**TextEditingController 常用属性与方法**
-
-| 属性或方法               | 说明           |
-| ------------------- | ------------ |
-| `.text`             | 获取或设置文本内容    |
-| `.clear()`          | 清空文本内容       |
-| `.addListener()`    | 添加文本变化监听，通常放在 `initState()` 中进行注册     |
-
-注意：
 
 - `TextField` 适合普通文本输入。
 - `TextFormField` 是基于 `TextField` 封装的表单输入组件，支持 `validator` 等表单验证功能。
