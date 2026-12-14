@@ -46,7 +46,7 @@ flutter pub add material_ui
 flutter pub add flutter_riverpod
 flutter pub add scroll_animator
 flutter pub add go_router
-flutter pub add flutter_secure_storage
+flutter pub add shared_preferences
 ```
 
 **下一步：根据以下给出的文件名，依次复制粘贴代码**
