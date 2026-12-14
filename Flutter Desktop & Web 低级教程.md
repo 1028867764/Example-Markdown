@@ -577,6 +577,128 @@ context.pop();
 
 使用 `go_router` 后，Web 页面可以拥有独立的 URL，例如 `/about`，用户可以直接访问该地址，也可以通过浏览器的前进和后退按钮进行导航。
 
+### 3.1.5 路由守卫
+
+在实际应用中，某些页面可能需要登录后才能访问，或者需要根据用户的状态自动跳转到指定页面。`go_router` 提供了 `redirect` 回调，可用于实现基础的路由守卫。
+
+**基本用法**
+
+在 `GoRouter` 中配置 `redirect: (context, state)`：
+
+* `state.matchedLocation`：获取当前正在访问/匹配到的路由路径（例如 `'/login'`、`'/'`），用于判断用户当前所处或即将前往的页面。
+* 返回 `null`：允许正常跳转到目标页面（放行）。
+* 返回目标路径（例如 `'/login'`）：将当前导航重定向到该路径。
+
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+// 示例登录状态（实际项目中通常由状态管理提供）
+bool isLoggedIn = false;
+
+final GoRouter router = GoRouter(
+  initialLocation: '/',
+  redirect: (context, state) {
+    final bool loggingIn = state.matchedLocation == '/login';
+
+    // 未登录且不在登录页，跳转到登录页
+    if (!isLoggedIn && !loggingIn) {
+      return '/login';
+    }
+
+    // 已登录但当前在登录页，跳转到首页
+    if (isLoggedIn && loggingIn) {
+      return '/';
+    }
+
+    // 放行
+    return null;
+  },
+  routes: [
+    GoRoute(
+      path: '/',
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: const HomePage(),
+      ),
+    ),
+    GoRoute(
+      path: '/login',
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: const LoginPage(),
+      ),
+    ),
+    GoRoute(
+      path: '/about',
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: const AboutPage(),
+      ),
+    ),
+  ],
+);
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () {
+            context.go('/about');
+          },
+          child: const Text('前往关于页面'),
+        ),
+      ),
+    );
+  }
+}
+
+class LoginPage extends StatelessWidget {
+  const LoginPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () {
+            isLoggedIn = true;
+            context.go('/');
+          },
+          child: const Text('模拟登录'),
+        ),
+      ),
+    );
+  }
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ElevatedButton(
+          onPressed: () {
+            context.pop();
+          },
+          child: const Text('返回'),
+        ),
+      ),
+    );
+  }
+}
+
+```
+
+**注意事项**
+
+* **避免重定向死循环**：当未登录时，必须先判断 `state.matchedLocation != '/login'` 再返回 `'/login'`；如果已经在 `'/login'` 还继续返回 `'/login'`，会导致重复重定向。
+* **Web 刷新与直接访问 URL**：在 Flutter Web 中，用户刷新页面或直接在地址栏输入受保护路径时，`redirect` 会参与路由解析，有助于防止未登录状态直接进入受限页面。
+* **结合状态管理**：当登录状态存储在状态管理方案中，且需要在状态变化时自动触发守卫判断时，通常会结合状态监听机制（例如 `refreshListenable` 或在状态层驱动路由）来实现动态响应。
+
 ## 3.2 修改网页标题和图标
 
 Flutter Web 项目的网页标题和浏览器标签页图标，主要通过 `web/index.html` 配置。
