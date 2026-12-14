@@ -6,7 +6,7 @@
 
 * **状态管理**：`flutter_riverpod`（使用 `AsyncNotifier` 管理异步初始化、登录/登出状态与每秒倒计时）
 * **路由管理**：`go_router`（结合认证状态实现 `/splash`、`/login`、`/home` 路由守卫与自动跳转）
-* **安全存储**：`flutter_secure_storage`（在本地安全存储模拟 JWT Token，并解析 `exp` 校验有效期）
+* **本地存储**：`shared_preferences`（在本地存储模拟 JWT Token，并解析 `exp` 校验有效期；Web 端底层使用 `localStorage`，在非 HTTPS 部署环境下比依赖 Web Crypto API 的 `flutter_secure_storage` 更稳定）
 * **UI 与滚动体验**：`material_ui` 与 `scroll_animator`（提供平滑滚动与键盘滚动动画），并在 `web/index.html` 中加入 `flutter-first-frame` 首屏加载遮罩
 
 ## 1.2 核心流程概览
