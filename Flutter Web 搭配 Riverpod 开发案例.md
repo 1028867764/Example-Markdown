@@ -299,6 +299,7 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
+  final FocusNode focusNode = FocusNode();
 
   String? _errorMessage;
   bool _isLoading = false;
@@ -313,8 +314,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     try {
-      final success =
-          await ref.read(authProvider.notifier).login(_passwordController.text);
+      final success = await ref
+          .read(authProvider.notifier)
+          .login(_passwordController.text);
 
       if (!mounted) return;
 
@@ -337,53 +339,54 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         setState(() {
           _isLoading = false;
         });
+        focusNode.requestFocus(); // 获取焦点并弹出键盘
       }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (mounted) {
+      focusNode.requestFocus(); // 获取焦点并弹出键盘
     }
   }
 
   @override
   void dispose() {
     _passwordController.dispose();
+    focusNode.dispose(); // 释放聚焦节点
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('用户登录'),
-      ),
+      appBar: AppBar(title: const Text('用户登录')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 360,
-          ),
+          constraints: const BoxConstraints(maxWidth: 360),
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ListView(
               primary: true,
               shrinkWrap: true,
               children: [
-                const Icon(
-                  Icons.account_circle,
-                  size: 80,
-                ),
+                const Icon(Icons.account_circle, size: 80),
 
                 const SizedBox(height: 24),
 
                 const Text(
                   '欢迎登录',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 32),
 
                 // 密码输入框
                 TextField(
+                  focusNode: focusNode, // 绑定聚焦节点
                   controller: _passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(
@@ -399,9 +402,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 if (_errorMessage != null)
                   Text(
                     _errorMessage!,
-                    style: const TextStyle(
-                      color: Colors.red,
-                    ),
+                    style: const TextStyle(color: Colors.red),
                   ),
 
                 const SizedBox(height: 16),
@@ -413,19 +414,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Text('登录'),
                 ),
 
                 const SizedBox(height: 16),
 
-                const Text(
-                  '示例密码：123',
-                  textAlign: TextAlign.center,
-                ),
+                const Text('示例密码：123', textAlign: TextAlign.center),
               ],
             ),
           ),
@@ -459,12 +455,9 @@ class SplashPage extends StatelessWidget {
 
 ```dart
 import 'dart:convert';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  // 本地安全存储
-  static const _storage = FlutterSecureStorage();
-
   // Token 在本地保存时使用的键名
   static const _tokenKey = 'access_token';
 
@@ -476,35 +469,24 @@ class AuthService {
     }
 
     // 当前时间 + 1 分钟
-    final expiresAt = DateTime.now().toUtc().add(
-          const Duration(minutes: 1),
-        );
+    final expiresAt = DateTime.now().toUtc().add(const Duration(minutes: 1));
 
     // 转换为 Unix 时间戳（秒）
     final exp = expiresAt.millisecondsSinceEpoch ~/ 1000;
 
     // JWT Header
-    final header = {
-      'alg': 'none',
-      'typ': 'JWT',
-    };
+    final header = {'alg': 'none', 'typ': 'JWT'};
 
     // JWT Payload
-    final payload = {
-      'exp': exp,
-    };
+    final payload = {'exp': exp};
 
     // Base64URL 编码
     final encodedHeader = base64Url
-        .encode(
-          utf8.encode(jsonEncode(header)),
-        )
+        .encode(utf8.encode(jsonEncode(header)))
         .replaceAll('=', '');
 
     final encodedPayload = base64Url
-        .encode(
-          utf8.encode(jsonEncode(payload)),
-        )
+        .encode(utf8.encode(jsonEncode(payload)))
         .replaceAll('=', '');
 
     // 模拟 JWT
@@ -517,22 +499,27 @@ class AuthService {
     return token;
   }
 
-  // 保存 Token
   Future<void> saveToken(String token) async {
-    await _storage.write(
-      key: _tokenKey,
-      value: token,
-    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
+    } catch (_) {}
   }
 
-  // 读取 Token
   Future<String?> getToken() async {
-    return await _storage.read(key: _tokenKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_tokenKey);
+    } catch (_) {
+      return null;
+    }
   }
 
-  // 删除 Token
   Future<void> deleteToken() async {
-    await _storage.delete(key: _tokenKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenKey);
+    } catch (_) {}
   }
 
   // 解析 Token，获取过期时间
@@ -546,9 +533,7 @@ class AuthService {
 
       // 解码 Payload
       final payload = utf8.decode(
-        base64Url.decode(
-          base64Url.normalize(parts[1]),
-        ),
+        base64Url.decode(base64Url.normalize(parts[1])),
       );
 
       final data = jsonDecode(payload) as Map<String, dynamic>;
