@@ -189,6 +189,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 ```dart
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/auth_provider.dart';
 
 class HomePage extends ConsumerWidget {
@@ -209,7 +210,8 @@ class HomePage extends ConsumerWidget {
     final minutes = remaining.inMinutes;
     final seconds = remaining.inSeconds % 60;
 
-    final countdown = '${minutes.toString().padLeft(2, '0')}:'
+    final countdown =
+        '${minutes.toString().padLeft(2, '0')}:'
         '${seconds.toString().padLeft(2, '0')}';
 
     return Scaffold(
@@ -226,6 +228,9 @@ class HomePage extends ConsumerWidget {
         ],
       ),
       body: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
         primary: true,
         padding: const EdgeInsets.all(16),
         itemCount: 30,
@@ -238,10 +243,7 @@ class HomePage extends ConsumerWidget {
                 children: [
                   const Text(
                     '欢迎回来！',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   const Text('Access Token 剩余有效时间：'),
@@ -257,9 +259,7 @@ class HomePage extends ConsumerWidget {
                   const SizedBox(height: 12),
                   SelectableText(
                     'Access Token：${authState?.token ?? ""}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(fontSize: 12),
                   ),
                   const Divider(height: 32),
                 ],
@@ -269,9 +269,7 @@ class HomePage extends ConsumerWidget {
 
           return Card(
             child: ListTile(
-              leading: CircleAvatar(
-                child: Text('$index'),
-              ),
+              leading: CircleAvatar(child: Text('$index')),
               title: Text('列表项目 $index'),
               subtitle: const Text('用于测试平滑滚动'),
             ),
@@ -335,11 +333,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _errorMessage = '登录失败，请稍后重试';
       });
     } finally {
+      setState(() {
+        _isLoading = false;
+      });
+      await Future.delayed(Duration(milliseconds: 300));
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        focusNode.requestFocus(); // 获取焦点并弹出键盘
+        focusNode.requestFocus(); // 如果跳转失败，延迟 0.3 秒获取焦点并弹出键盘
       }
     }
   }
