@@ -744,7 +744,7 @@ flutter run -d chrome
 
 ### 3.3.2 Release 构建
 
-普通 JavaScript 构建：
+**1. 普通 JavaScript 构建：**
 
 ```bash
 flutter build web --release --verbose
@@ -752,10 +752,25 @@ flutter build web --release --verbose
 
 其中：
 
-- `--release` 表示使用发布模式进行构建，也是默认构建模式。
-- `--verbose` 表示显示详细的构建日志，方便排查构建过程中的问题。
+* `--release` 表示使用发布模式进行构建，也是默认构建模式。
+* `--verbose` 表示显示详细的构建日志，方便排查构建过程中的问题。
 
-构建完成后，生成的文件默认位于：
+**2. WebAssembly（Wasm）构建：**
+
+```bash
+flutter build web --wasm --release --verbose
+```
+
+其中：
+
+* `--wasm` 表示启用 WebAssembly 编译（通过 `dart2wasm` 生成 Wasm 产物，同时仍会保留 JavaScript 回退产物，在不支持 WasmGC 的浏览器上自动回退到 JS 版本）。
+
+**注意：**
+
+* 启用 `--wasm` 前，项目代码与三方插件需兼容 Wasm（避免使用已淘汰的 `dart:html`、`package:js` 等旧互操作方式，推荐迁移至 `package:web` 与 `dart:js_interop`）。
+* 若需在生产环境开启多线程渲染相关能力，部署服务器通常需要配置 `Cross-Origin-Embedder-Policy`（COEP）与 `Cross-Origin-Opener-Policy`（COOP）响应头。
+
+**3. 构建完成后，生成的文件默认位于：**
 
 ```
 build/web/
