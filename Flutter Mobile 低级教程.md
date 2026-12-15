@@ -2451,6 +2451,44 @@ SizedBox(
 - `SizedBox` 适合为列表指定固定尺寸。
 - 如果 `ListView` 直接作为 `Scaffold.body` 的子组件，通常不需要额外设置高度，因为 `Scaffold` 会提供有限的页面尺寸约束。
 
+### 4.11.5 ScrollPhysics 滚动物理效果
+
+`ListView` 的 `physics` 属性用于控制列表的滚动物理效果、边缘回弹/停止行为以及是否允许滚动。
+
+**常见 `ScrollPhysics` 类型**
+
+* **`BouncingScrollPhysics()`**：弹性回弹效果（类似 iOS 手感），拉到顶部或底部继续拖动会有回弹动画。
+* **`ClampingScrollPhysics()`**：边缘停止效果（类似 Android 手感），滚动到边界时停住并显示边缘提示。
+* **`AlwaysScrollableScrollPhysics()`**：即使列表内容不足以填满屏幕，也始终允许触发滚动手势（常配合下拉刷新 `RefreshIndicator` 使用）。
+* **`NeverScrollableScrollPhysics()`**：禁用用户手势滚动，常用于嵌套滚动或高度随内容展开的场景（通常配合 `shrinkWrap: true`）。
+* **默认行为（不设置或为 `null`）**：根据当前运行平台自动匹配默认滚动物理效果。
+
+```dart
+ListView(
+  physics: const BouncingScrollPhysics(), // 弹性回弹效果
+  children: const [
+    ListTile(title: Text('项目 1')),
+    ListTile(title: Text('项目 2')),
+    ListTile(title: Text('项目 3')),
+  ],
+)
+
+//  还可以通过 parent 参数组合多种滚动物理效果
+ListView(
+  physics: const AlwaysScrollableScrollPhysics(
+    parent: BouncingScrollPhysics(),
+  ),
+  children: const [
+    ListTile(title: Text('只有一条数据时也允许下拉/回弹')),
+  ],
+)
+```
+
+* **组合使用**：可以通过 `parent` 参数组合多种滚动物理效果。例如，让列表在内容不满一屏时也能拖动，且到边缘时拥有弹性回弹效果。
+* **性能建议**：`BouncingScrollPhysics`、`ClampingScrollPhysics`、`AlwaysScrollableScrollPhysics` 等均支持 `const` 构造，建议加上 `const` 减少重复创建对象的开销。
+
+**注意：** `physics` 属性同样适用于 `GridView`、`SingleChildScrollView`、`CustomScrollView` 等其他可滚动组件。
+
 ## 4.12 GridView 网格
 
 `GridView` ：用于以网格形式展示内容，例如图片列表、商品列表等，支持滚动浏览。
