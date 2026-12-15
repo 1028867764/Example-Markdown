@@ -232,6 +232,27 @@ class CounterPage extends ConsumerWidget {
 4. **精准局部刷新（Notify & Rebuild）**：
 `ProviderScope` 检测到 `state` 变化，立即通知所有订阅了它的组件。`CounterPage` 收到通知后重新执行 `build` 方法，拿到最新值 `1` 并更新屏幕文字，而页面上其他未监听该状态的组件则完全不受影响。
 
+## 1.6 本章小结
+
+```
+[State（状态、数据）]
+         ▲
+         │  状态更新后通知监听者重建
+         ▼
+[Notifier/AsyncNotifier（状态管理者）]
+         ▲
+         │  调用方法修改状态 / 暴露状态与管理者
+         ▼
+[Provider（将状态管理者与状态暴露给 UI 层）]
+         ▲
+         │  ⚡ UI 层通过遥控器（WidgetRef）连接 Provider
+         ▼
+[UI 层（消费者）]
+      ├── ConsumerWidget
+      ├── ConsumerStatefulWidget
+      └── ConsumerState
+```
+
 # 第二章：Notifier 同步状态管理
 
 ## 2.1 Notifier 简介
@@ -505,7 +526,9 @@ class CounterPage extends ConsumerWidget {
 
 ```
 
-## 2.10 本章小结：`watch`、`read`、`listen` 怎么选？
+## 2.10 本章小结
+
+**`watch`、`read`、`listen` 怎么选？**
 
 * **`ref.watch`**：用在 `build` 里，**“值变了，我要刷新界面”**。
 * **`ref.read`**：用在按钮点击里，**“我只想调用一下方法，或者看一眼当前值”**。
