@@ -871,6 +871,8 @@ print(a % b);  // 1
 ```dart
 int a = 10;
 int b = 5;
+String c = '10';
+int? d;
 
 print(a == b); // false
 print(a != b); // true
@@ -878,7 +880,12 @@ print(a > b);  // true
 print(a < b);  // false
 print(a >= b); // true
 print(a <= b); // false
+print(a != c); // true
+print(d == null); // true
 ```
+
+- `>`、`<`、`>=`、`<=` 通常用于**数字类型（`int`、`double`、`num`）**，**不能直接用来比较 `String` 的大小**。
+- 示例里的 `int a = 10;` 和 `String c = '10';` 类型不同，`a != c` 为 `true`（`a == c` 为 `false`）。
 
 ### 1.5.3 逻辑运算符
 
@@ -953,7 +960,31 @@ name ??= '小明';
 print(name); // 小明
 ```
 
-### 1.5.5 条件运算符
+### 1.5.5 自增与自减运算符
+
+用于让数值增加或减少 1。
+
+```dart
+int a = 10;
+
+a++; // 等价于 a += 1
+print(a); // 11
+
+a--; // 等价于 a -= 1
+print(a); // 10
+```
+
+自增和自减还分为前置和后置：
+
+```dart
+int a = 10;
+
+print(++a); // 11，先增加再使用
+print(a++); // 11，先使用再增加
+print(a);   // 12
+```
+
+### 1.5.6 条件运算符
 
 条件运算符用于根据条件选择不同的值。
 
@@ -992,7 +1023,7 @@ String? name;
 print(name?.length); // null，不会报错
 ```
 
-### 1.5.6 类型运算符
+### 1.5.7 类型运算符
 
 类型运算符（Type Operators）用于判断对象的类型或进行类型转换。
 
@@ -1017,30 +1048,6 @@ print(text); // Hello Dart
 ```
 
 **注意：** `as` 不是万能转换工具，如果对象的实际类型不兼容，转换时会发生错误。
-
-### 1.5.7 自增与自减运算符
-
-用于让数值增加或减少 1。
-
-```dart
-int a = 10;
-
-a++; // 等价于 a += 1
-print(a); // 11
-
-a--; // 等价于 a -= 1
-print(a); // 10
-```
-
-自增和自减还分为前置和后置：
-
-```dart
-int a = 10;
-
-print(++a); // 11，先增加再使用
-print(a++); // 11，先使用再增加
-print(a);   // 12
-```
 
 ### 1.5.8 级联操作符
 
@@ -2986,9 +2993,11 @@ void main() {
 - **同步（Synchronous）：** 按照代码顺序执行，前面的操作没有完成，后面的操作就需要等待。
 - **异步（Asynchronous）：** 发起耗时操作后，不必一直等待，可以先执行其他代码，等操作完成后再处理结果。
 
-Dart 使用 `Future`、`async` 和 `await` 实现异步编程。
+Dart 使用 `Future`、`Timer`、`async` 和 `await` 实现异步编程。
 
 ## 5.2 Future
+
+### 5.2.1 什么是 Future
 
 **Future** 表示一个将来可能完成的操作，其结果可能是一个值，也可能是一个异常。
 
@@ -3004,7 +3013,7 @@ Future 有三种状态：
 - `completed with a value`：成功完成，并返回结果。
 - `completed with an error`：执行失败，并返回异常。
 
-### 5.2.1 创建 Future
+### 5.2.2 创建 Future
 
 使用 `Future` 构造函数可以创建一个异步任务。
 
@@ -3031,14 +3040,76 @@ Future<void> main() async {
 
 `Future.delayed()` 用于延迟一段时间后执行操作。
 
-### 5.2.2 async 与 await
+## 5.3 倒计时
+
+在 Dart 中，倒计时常见于**一次性延迟触发**和**按周期递减/重复执行**两类场景。主要涉及 `Future.delayed`（内置于 `dart:async` / 核心库）与 `dart:async` 中的 `Timer` / `Timer.periodic`。
+
+### 5.3.1 核心用法对比
+
+| 方式 | 行为 | 适用场景 | 取消能力 |
+| --- | --- | --- | --- |
+| `Future.delayed` | 延迟后返回 `Future` | 适合配合 `async / await` 写顺序逻辑 | 原生无 `.cancel()` |
+| `Timer(duration, callback)` | 延迟后执行一次回调 | 回调风格的一次性延迟，且可能需要中途取消 | 支持 `timer.cancel()` |
+| `Timer.periodic(duration, callback)` | 按固定间隔重复执行回调 | 逐秒递减倒计时、周期轮询 | 支持 `timer.cancel()` |
+
+### 5.3.2 代码示例
+
+**1. 一次性延迟：`Future.delayed` 与 `Timer`**
+
+```dart
+import 'dart:async';
+
+Future<void> main() async {
+  // 方式 A：Future.delayed（适合 async / await 顺序写法）
+  await Future.delayed(const Duration(seconds: 2));
+  print('Future.delayed: 2 秒后执行一次');
+
+  // 方式 B：Timer（适合回调写法，支持中途取消）
+  final timer = Timer(const Duration(seconds: 2), () {
+    print('Timer: 再等 2 秒执行一次');
+  });
+
+  // 如需提前取消：timer.cancel();
+}
+```
+
+**2. 逐秒倒计时：`Timer.periodic`**
+
+```dart
+import 'dart:async';
+
+void startCountdown(int seconds) {
+  int remaining = seconds;
+
+  Timer.periodic(const Duration(seconds: 1), (timer) {
+    if (remaining > 0) {
+      print('剩余 $remaining 秒');
+      remaining--;
+    } else {
+      print('倒计时结束！');
+      timer.cancel(); // 必须取消，否则会持续触发
+    }
+  });
+}
+
+void main() {
+  startCountdown(5);
+}
+```
+
+### 5.3.3 注意事项
+
+- **及时 `cancel()`**：`Timer.periodic` 结束时必须调用 `timer.cancel()`；未触发的 `Timer` 在不需要或页面销毁时也应取消，避免无效回调或泄漏。
+- **时间精度**：`Duration` 交给事件循环调度，受主线程繁忙程度影响可能略有偏差；对真实流逝时间敏感时，建议记录目标 `DateTime` 或使用 `Stopwatch` 校准。
+
+## 5.4 async 与 await
 
 `async` 和 `await` 可以让异步代码看起来更像同步代码，更容易阅读和维护。
 
 - `async`：声明一个异步函数，该函数会返回一个 `Future`。
 - `await`：等待一个 Future 完成，并获取它的执行结果。在等待期间，当前异步函数会暂停执行，但不会阻塞整个程序。
 
-**基本用法：**
+### 5.4.1 基本用法
 
 ```dart
 // async 声明异步函数
@@ -3061,9 +3132,9 @@ Future<void> main() async {
 }
 ```
 
-**await 的位置会影响代码的执行顺序：**
+### 5.4.2 await 的位置会影响代码的执行顺序
 
-`await` 写在不同的位置，可能产生不同的执行效果。下面通过两个例子进行对比。
+`await` 写在不同的位置，可能产生不同的执行效果。下面通过几个例子进行对比。
 
 **示例一：使用 await 等待任务完成**
 
@@ -3206,7 +3277,7 @@ Future<void> main() async {
 
 **小结：** `async` 负责声明异步函数，`await` 负责等待异步操作完成。是否使用 `await`，以及将 `await` 放在哪里，会直接影响异步任务的执行顺序。
 
-## 5.3 Stream（略）
+## 5.5 Stream（略）
 
 # 第六章 异常处理
 
@@ -3307,7 +3378,9 @@ try {
 
 **注意：** `catch` 和 `finally` 都是可选的，但 `try` 后面至少需要跟一个 `catch` 或 `finally`。
 
-## 6.4 throw 与 rethrow
+## 6.4 抛出异常
+
+### 6.4.1 throw
 
 **throw** 用于主动抛出异常。当程序遇到不符合预期的情况时，可以使用 `throw` 产生异常。
 
@@ -3335,6 +3408,8 @@ void main() {
 ```text
 发生异常：Exception: 年龄必须满 18 岁
 ```
+
+### 6.4.2 rethrow
 
 **rethrow** 用于在 `catch` 语句中重新抛出当前捕获的异常，通常用于记录异常信息后，将异常交给上层代码继续处理。
 
@@ -3366,7 +3441,8 @@ void main() {
 上层捕获异常：FormatException: ...
 ```
 
-**区别：**
+### 6.4.3 两者区别
+
 - `throw`：主动抛出一个异常，也可以重新抛出已有异常对象。
 - `rethrow`：只能在 `catch` 中使用，用于重新抛出当前捕获的异常，并保留原始堆栈信息。
 
