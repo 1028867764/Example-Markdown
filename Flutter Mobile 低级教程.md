@@ -975,6 +975,47 @@ Column(
 - 对于动态列表，通常建议使用具有稳定唯一值的 Key，例如数据库记录 ID。
 - `GlobalKey` 功能更强，但不应随意使用，因为它具有额外的管理开销。
 
+## 2.11 `mounted`：判断组件是否仍在树中
+
+在 Flutter 中，异步操作（如网络请求、延迟执行、动画或定时器）完成时，页面可能已经被用户关闭或销毁了。此时如果直接调用 `setState()` 更新界面，框架会抛出 `setState() called after dispose()` 异常。`mounted` 就是用来判断当前 `State` 是否仍然挂载在 Widget 树中的安全守卫。
+
+### 2.11.1 `mounted` 是什么
+
+* 它是一个 `bool` 属性，属于 `State`（`BuildContext` 也有对应的 `mounted` 属性，在 Flutter 3.7+ 中跨 `async` 间隙使用 `context.mounted` 也很常见）。
+* 当 `State` 被插入到 Widget 树并完成初始化后，`mounted` 为 `true`；当页面被销毁、执行 `dispose()` 之后，`mounted` 会变为 `false`，且不可逆。
+
+### 2.11.2 为什么需要它
+
+异步代码“发出请求”和“收到结果”之间存在时间差：
+
+1. 用户进入页面，`initState()` 或按钮事件触发异步任务。
+2. 任务还没完成，用户点击返回上一页，当前页面触发 `dispose()`，状态对象被标记为不再挂载。
+3. 异步任务结束，回调继续执行。如果没有检查 `mounted`，调用 `setState()` 就会操作已销毁的 `State`。
+
+### 2.11.3 常见写法
+
+在异步等待之后、调用 `setState()` 或使用 `context` 之前进行检查：
+
+```dart
+Future<void> _loadData() async {
+  final result = await fetchRemoteData();
+
+  // 如果页面已经销毁，直接提前返回，不再更新状态
+  if (!mounted) return;
+
+  setState(() {
+    _data = result;
+  });
+}
+
+```
+
+### 2.11.4 使用建议与注意事项
+
+* **紧跟 `await` 之后检查**：每次跨越 `await` 后，组件状态都可能发生变化，建议在更新状态或执行导航（如 `Navigator.of(context)...`）前检查 `mounted`。
+* **不要滥用它掩盖资源泄漏**：`if (!mounted) return;` 能避免对已销毁组件调用 `setState()`，但对于持续运行的 `StreamSubscription`、`Timer`、`AnimationController` 或监听器，仍应在 `dispose()` 中主动取消或移除，而不是只靠 `mounted` 兜底。
+* **同步代码通常不需要**：纯同步的 `setState()` 在当前帧内执行，一般不需要额外写 `if (!mounted)`。
+
 # 第三章 Flutter 布局系统
 
 Flutter 通过各种布局组件来控制界面中元素的位置、大小、间距和排列方式。
@@ -1013,7 +1054,9 @@ Container(
 
 需要注意：子组件的尺寸不一定完全由自身决定，还会受到父组件传递的约束影响。
 
-## 3.2 Scaffold
+## 3.2 页面基本结构
+
+### 3.2.1 Scaffold
 
 `Scaffold` 是 Flutter 提供的页面基本结构组件，通常用于构建一个完整的页面。
 
@@ -1062,6 +1105,48 @@ Scaffold(
 ```
 
 **注意：** Scaffold 负责提供页面结构，本身并不负责具体的内容布局。
+
+### 3.2.2 AppBar
+
+`AppBar` 是 Material Design 风格页面的顶部导航栏组件，常放在 `Scaffold.appBar` 中，用于展示标题、返回按钮以及操作图标。
+
+**1. 核心属性**
+
+- **`toolbarHeight`**：顶部工具栏的高度（`double`，默认通常为 `56.0`），可用来调高或调矮导航栏。
+- **`title`**：顶部栏主标题组件，通常为 `Text`。
+- **`centerTitle`**：标题是否居中（`bool`，不同平台默认值不同）。
+- **`leading`**：左侧 leading 区域组件，默认在可返回页面自动显示返回箭头。
+- **`actions`**：右侧操作图标列表（`List<Widget>`），如搜索、设置、更多按钮。
+- **`backgroundColor` / `foregroundColor`**：背景色与前景色（文字/图标颜色）。
+
+**2. 基础示例**
+
+```dart
+Scaffold(
+  appBar: AppBar(
+    toolbarHeight: 45,
+    title: const Text('首页'),
+    centerTitle: true,
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.search),
+        onPressed: () {},
+      ),
+      IconButton(
+        icon: const Icon(Icons.more_vert),
+        onPressed: () {},
+      ),
+    ],
+  ),
+  body: const Center(child: Text('页面内容')),
+)
+```
+
+**3. 常见注意点**
+
+- **配合 `Scaffold` 使用**：`AppBar` 通常作为 `Scaffold` 的 `appBar` 参数传入，可自动处理状态栏高度与安全区域。
+- **控制右侧按钮数量**：`actions` 一般放 1~3 个高频图标按钮，过多会影响可读性。
+- **自定义顶部栏**：若需要高度自定义或复杂布局，可使用 `PreferredSize` 或自定义顶部组件替代。
 
 ## 3.3 Container
 
@@ -1901,7 +1986,7 @@ SelectionArea(
 
 `Image` 用于显示图片，支持网络图片、本地资源图片等。
 
-**1. 显示网络图片**
+### 4.2.1 显示网络图片
 
 ```dart
 Image.network(
@@ -1912,7 +1997,16 @@ Image.network(
 )
 ```
 
-**2. 显示本地资源图片**
+常用属性：
+
+- `width`：图片宽度。
+- `height`：图片高度。
+- `fit`：设置图片如何适应显示区域。
+  - `BoxFit.contain`：完整显示图片，可能留白。
+  - `BoxFit.cover`：填满区域，可能裁剪图片。
+  - `BoxFit.fill`：拉伸图片，可能改变比例。
+
+### 4.2.2 显示本地资源图片
 
 首先，在项目根目录创建 `images` 文件夹，将图片放入其中。
 
@@ -1935,14 +2029,35 @@ Image.asset(
 )
 ```
 
-常用属性：
+### 4.2.3 `ClipRRect`：圆角矩形裁剪
 
-- `width`：图片宽度。
-- `height`：图片高度。
-- `fit`：设置图片如何适应显示区域。
-  - `BoxFit.contain`：完整显示图片，可能留白。
-  - `BoxFit.cover`：填满区域，可能裁剪图片。
-  - `BoxFit.fill`：拉伸图片，可能改变比例。
+用于将子组件裁剪为圆角矩形，常用于圆角图片和卡片容器。
+
+**1. 核心属性**
+
+* **`borderRadius`**：圆角大小，如 `BorderRadius.circular(8)` 或 `BorderRadius.only(...)`。
+* **`child`**：被裁剪的子组件。
+* **`clipBehavior`**：裁剪边缘平滑/性能策略，默认 `Clip.antiAlias`。
+
+**2. 示例**
+
+```dart
+ClipRRect(
+  borderRadius: BorderRadius.circular(8),
+  child: Image.network(
+    'https://example.com/sample.jpg',
+    width: 120,
+    height: 120,
+    fit: BoxFit.cover,
+  ),
+)
+
+```
+
+**3. 对比与建议**
+
+- **与 `BoxDecoration(borderRadius: ...)`**：后者侧重背景与边框，对内部图片/子组件的裁切不如 `ClipRRect` 直接。
+- **性能建议**：仅在需要圆角裁切时使用，避免无意义嵌套，长列表中注意控制层级。
 
 ## 4.3 Icon 图标组件
 
@@ -2183,7 +2298,7 @@ controller.clear();
   }
 ```
 
-## 4.8 Checkbox 和 Radio
+## 4.8 选项与配置
 
 ### 4.8.1 Checkbox 复选框
 
@@ -2244,7 +2359,7 @@ Radio<int>(
 - `groupValue`：当前选中的值。
 - 当 `value` 与 `groupValue` 相同时，单选框显示为选中状态。
 
-## 4.9 Switch 开关
+### 4.8.3 Switch 开关
 
 `Switch` 用于实现开关功能，通常表示某个功能的开启或关闭。
 
@@ -2266,7 +2381,7 @@ Switch(
 - `value`：当前开关状态。
 - `onChanged`：开关状态改变时调用。
 
-## 4.10 Slider 滑块
+### 4.8.4 Slider 滑块
 
 `Slider` 用于通过拖动滑块选择一个数值，常用于音量、亮度等设置。
 
@@ -2295,11 +2410,11 @@ Slider(
 - `divisions`：将滑块划分为多少个间隔。
 - `onChanged`：数值改变时调用。
 
-## 4.11 ListView 列表
+## 4.9 ListView 列表
 
 `ListView` 用于显示可以滚动的列表，适合展示大量数据。
 
-### 4.11.1 直接定义子组件
+### 4.9.1 直接定义子组件
 
 ```dart
 ListView(
@@ -2324,7 +2439,7 @@ ListView(
 
 `ListTile` 是常用的列表项组件，可以方便地组织标题、副标题和左右图标。
 
-### 4.11.2 ListView.builder
+### 4.9.2 ListView.builder
 
 当列表数据较多时，推荐使用 `ListView.builder`。
 
@@ -2347,7 +2462,7 @@ ListView.builder(
 - `itemBuilder`：负责根据索引创建列表项。
 - `index`：当前列表项的索引，从 0 开始。
 
-### 4.11.3 设置滚动方向
+### 4.9.3 设置滚动方向
 
 `ListView` 默认采用垂直滚动方向，可以通过 `scrollDirection` 属性修改滚动方向。
 
@@ -2382,9 +2497,26 @@ ListView.builder(
 )
 ```
 
-**注意：** 水平滚动时，通常需要明确指定列表的宽度约束；垂直滚动时，通常需要明确指定列表的高度约束。实际开发中，列表的交叉方向尺寸通常由父组件提供。
+此外，还可以通过 `reverse` 属性反转排列顺序与滚动方向（默认值为 `false`）：
 
-### 4.11.4 ListView 的尺寸约束
+- 垂直列表（`Axis.vertical`）设为 `reverse: true` 时，元素从下往上排列，底部为起始位置（常见于聊天消息列表）。
+- 水平列表（`Axis.horizontal`）设为 `reverse: true` 时，元素从右往左排列（在默认 `TextDirection.ltr` 下），右侧为起始位置。
+
+```dart
+ListView(
+  scrollDirection: Axis.vertical,
+  reverse: true, // 反转排列顺序
+  children: [
+    Text('第 1 项（在下方）'),
+    Text('第 2 项'),
+    Text('第 3 项（在上方）'),
+  ],
+)
+```
+
+- **提示**：`reverse: true` 同样适用于 `ListView.builder` 等构造函数；当列表内容不足一屏时，`reverse: true` 会让内容贴近起始边（垂直方向贴底、水平方向贴右），与默认行为不同。
+
+### 4.9.4 ListView 的尺寸约束
 
 `ListView` 必须受到有限的尺寸约束，否则可能出现布局错误。
 
@@ -2451,7 +2583,7 @@ SizedBox(
 - `SizedBox` 适合为列表指定固定尺寸。
 - 如果 `ListView` 直接作为 `Scaffold.body` 的子组件，通常不需要额外设置高度，因为 `Scaffold` 会提供有限的页面尺寸约束。
 
-### 4.11.5 ScrollPhysics 滚动物理效果
+### 4.9.5 滚动物理效果
 
 `ListView` 的 `physics` 属性用于控制列表的滚动物理效果、边缘回弹/停止行为以及是否允许滚动。
 
@@ -2489,11 +2621,11 @@ ListView(
 
 **注意：** `physics` 属性同样适用于 `GridView`、`SingleChildScrollView`、`CustomScrollView` 等其他可滚动组件。
 
-## 4.12 GridView 网格
+## 4.10 GridView 网格
 
 `GridView` ：用于以网格形式展示内容，例如图片列表、商品列表等，支持滚动浏览。
 
-### 4.12.1 GridView.count
+### 4.10.1 GridView.count
 
 可以直接指定网格的列数。
 
@@ -2512,7 +2644,7 @@ GridView.count(
 )
 ```
 
-### 4.12.2 GridView.builder
+### 4.10.2 GridView.builder
 
 适合根据数据动态生成网格。
 
@@ -2534,7 +2666,7 @@ GridView.builder(
 )
 ```
 
-### 4.12.3 GridView 的尺寸约束
+### 4.10.3 GridView 的尺寸约束
 
 当将 `GridView` 放进 `Column` 或 `Row` 中时，同样需要注意尺寸约束问题。
 
@@ -2562,7 +2694,7 @@ Column(
 )
 ```
 
-## 4.13 SingleChildScrollView 独生滚
+## 4.11 SingleChildScrollView 独生滚
 
 `SingleChildScrollView` 用于让一个子组件获得滚动能力，适合内容较少但可能超出屏幕的页面。
 
@@ -2591,7 +2723,7 @@ SingleChildScrollView(
 - 当将 `SingleChildScrollView` 放进 `Column` 或 `Row` 中时，可以使用 `Expanded` 让其占据剩余空间，也可以使用 `SizedBox` 指定固定尺寸，以免出现布局错误。
 - `SingleChildScrollView` 适合内容数量较少的情况。如果需要展示大量列表数据，推荐使用 `ListView.builder`，因为它可以按需创建列表项，减少不必要的资源消耗。
 
-## 4.14 TabBar 标签栏
+## 4.12 TabBar 标签栏
 
 `TabBar` 用于创建标签栏，通常与 `TabBarView` 配合使用，实现不同页面之间的切换。
 
@@ -2627,7 +2759,7 @@ DefaultTabController(
 - `tabs`：定义标签内容。
 - `TabBarView`：显示与当前标签对应的页面。
 
-## 4.15 Drawer 抽屉
+## 4.13 Drawer 抽屉
 
 `Drawer` 用于创建侧边抽屉菜单，通常从屏幕左侧滑出。
 
@@ -2682,7 +2814,7 @@ Scaffold(
 
 `Scaffold` 会自动为设置了 `drawer` 的页面提供打开抽屉的菜单按钮（通常显示在 AppBar 左侧）。
 
-## 4.16 DropdownMenu 下拉菜单
+## 4.14 DropdownMenu 下拉菜单
 
 `DropdownMenu` 用于创建下拉选择菜单，让用户从多个选项中选择一个。
 
@@ -2753,7 +2885,7 @@ DropdownMenu<String>(
 )
 ```
 
-## 4.17 CircularProgressIndicator 加载圈
+## 4.15 CircularProgressIndicator 加载圈
 
 `CircularProgressIndicator` 用于显示圆形加载进度，常用于网络请求、数据加载等场景。
 
@@ -2787,9 +2919,93 @@ CircularProgressIndicator(
 - `color`：进度条颜色。
 - `backgroundColor`：背景圆环颜色。
 
-## 4.18 Dialog 对话框
+## 4.16 Tooltip 悬浮气泡
 
-`Dialog` 用于显示对话框，常用于提示信息、确认操作等场景。
+`Tooltip` 显示一段简短的提示信息，长按（移动端）或鼠标悬停（桌面端）触发，移开就消失。
+
+常用于图标按钮、功能按钮等空间有限、不方便直接显示文字的场景。
+
+### 4.16.1 基本用法
+
+使用 `Tooltip` 包裹需要显示提示信息的组件，通过 `message` 设置提示内容。
+
+```dart
+Tooltip(
+  message: '这是一个提示信息',
+  child: IconButton(
+    onPressed: () {},
+    icon: Icon(Icons.info),
+  ),
+)
+```
+
+### 4.16.2 常用属性
+
+| 属性                     | 说明              |
+| ---------------------- | --------------- |
+| `message`              | 提示信息内容          |
+| `child`                | 需要显示提示的子组件      |
+| `height`               | 提示框高度           |
+| `padding`              | 提示框内部边距         |
+| `margin`               | 提示框外部边距         |
+| `decoration`           | 提示框装饰，例如背景颜色、圆角 |
+| `textStyle`            | 提示文字样式          |
+| `preferBelow`          | 是否优先显示在组件下方     |
+| `verticalOffset`       | 提示框与组件之间的垂直距离   |
+| `waitDuration`         | 鼠标悬停多久后显示提示     |
+| `showDuration`         | 提示信息显示多久后自动隐藏   |
+
+### 4.16.3 自定义样式
+
+可以通过 `decoration` 和 `textStyle` 自定义提示框的外观。
+
+```dart
+Tooltip(
+  message: '删除当前项目',
+  padding: EdgeInsets.symmetric(
+    horizontal: 12,
+    vertical: 8,
+  ),
+  decoration: BoxDecoration(
+    color: Colors.black87,
+    borderRadius: BorderRadius.circular(8),
+  ),
+  textStyle: TextStyle(
+    color: Colors.white,
+    fontSize: 13,
+  ),
+  child: IconButton(
+    onPressed: () {},
+    icon: Icon(Icons.delete),
+  ),
+)
+```
+
+### 4.16.4 显示位置与延迟
+
+```dart
+Tooltip(
+  message: '这是一个提示信息',
+
+  // 优先显示在组件下方
+  preferBelow: true,
+
+  // 与组件之间的垂直距离
+  verticalOffset: 20,
+
+  // 悬停 500 毫秒后显示
+  waitDuration: Duration(milliseconds: 500),
+
+  // 显示 3 秒后自动隐藏
+  showDuration: Duration(seconds: 3),
+
+  child: Icon(Icons.info),
+)
+```
+
+## 4.17 Dialog 对话框
+
+对话框常用于提示信息、确认操作等场景。
 
 通常可以使用 `showDialog()` 显示对话框。
 
@@ -2798,274 +3014,184 @@ ElevatedButton(
   onPressed: () {
     showDialog(
       context: context,
+      barrierDismissible: false, // 点击对话框外部不关闭
       builder: (context) {
         return AlertDialog(
-          title: Text('提示'),
-          content: Text('确定要删除这条数据吗？'),
+          title: const Text('提示'),
+          content: const Text('确定要删除这条数据吗？'),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(context); // 关闭对话框
               },
-              child: Text('取消'),
+              child: const Text('取消'),
             ),
             TextButton(
               onPressed: () {
                 print('确认删除');
                 Navigator.pop(context);
               },
-              child: Text('确定'),
+              child: const Text('确定'),
             ),
           ],
         );
       },
     );
   },
-  child: Text('显示对话框'),
+  child: const Text('显示对话框'),
 )
 ```
 
 注意：
 
 - `showDialog()`：显示对话框。
+- `barrierDismissible`：默认为 `true`（点击对话框外部区域可关闭）；设为 `false` 时点击外部不会自动关闭，通常需通过对话框内按钮调用 `Navigator.pop(context)` 关闭。
 - `AlertDialog`：常用的提示对话框组件。
 - `title`：对话框标题。
 - `content`：对话框内容。
 - `actions`：对话框底部的操作按钮。
 - `Navigator.pop(context)`：关闭当前对话框。
 
-## 4.19 ToastBird 消息提示
+## 4.18 EasyLoading 轻提示
 
-Flutter 内置的 `SnackBar` 主要显示在屏幕底部，如果希望实现类似原生 Toast 的提示效果，例如黑色半透明背景、白色文字、屏幕居中、自动消失以及淡入动画，可以使用 Flutter 自带的 `OverlayEntry` 自定义实现。
+在 Flutter 中，`flutter_easyloading` 是一个非常轻量、好用的全局弹窗与加载提示组件库。它最大的优势是不需要传 `BuildContext`，在异步请求、状态管理回调或普通工具类里也能直接调用显示加载框、进度条、成功/失败提示或 Toast。
 
-### 4.19.1 创建自定义组件
+目前 pub.dev 最新文档显示版本为 4.0.2，支持 Android、iOS、Windows、macOS、Linux 和 Web。
 
-在 `lib/` 文件夹下新建一个名为 `widgets` 的文件夹，然后在该文件夹中创建 `toast_bird.dart` 文件：
+### 4.18.1 准备工作
 
-```text
-lib/
-├── main.dart
-└── widgets/
-    └── toast_bird.dart
+添加依赖：
+
+```bash
+flutter pub add flutter_easyloading
 ```
 
-将以下代码复制到 `toast_bird.dart`：
-
-```dart
-import 'dart:async';
-import 'package:material_ui/material_ui.dart';
-
-class ToastBird {
-  static OverlayEntry? _entry;
-  static Timer? _timer;
-
-  // 显示 Toast
-  static void show(BuildContext context, String message) {
-    // 取消之前的定时器
-    _timer?.cancel();
-
-    // 移除之前的 Toast
-    _entry?.remove();
-    _entry = null;
-
-    // 创建动画控制状态的 GlobalKey
-    final animationKey = GlobalKey<_ToastAnimationState>();
-
-    // 创建 OverlayEntry
-    late final OverlayEntry entry;
-
-    entry = OverlayEntry(
-      builder: (_) => _ToastAnimation(
-        key: animationKey,
-        message: message,
-        onDismiss: () {
-          // 只移除当前 Toast，避免误删后来显示的 Toast
-          if (identical(_entry, entry)) {
-            entry.remove();
-            _entry = null;
-            _timer?.cancel();
-            _timer = null;
-          }
-        },
-      ),
-    );
-
-    // 保存并插入 OverlayEntry
-    _entry = entry;
-    Overlay.of(context).insert(entry);
-
-    // 2 秒后播放退出动画
-    _timer = Timer(const Duration(seconds: 2), () {
-      if (identical(_entry, entry)) {
-        animationKey.currentState?.hide();
-      }
-    });
-  }
-}
-
-// Toast 动画组件
-class _ToastAnimation extends StatefulWidget {
-  const _ToastAnimation({
-    super.key,
-    required this.message,
-    required this.onDismiss,
-  });
-
-  final String message;
-  final VoidCallback onDismiss;
-
-  @override
-  State<_ToastAnimation> createState() => _ToastAnimationState();
-}
-
-class _ToastAnimationState extends State<_ToastAnimation> {
-  bool _visible = false;
-  bool _isHiding = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    // 等待第一帧渲染完成后启动进入动画
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() => _visible = true);
-      }
-    });
-  }
-
-  // 隐藏 Toast
-  void hide() {
-    if (_isHiding || !mounted) return;
-
-    _isHiding = true;
-    setState(() => _visible = false);
-
-    // 等待退出动画播放完成后移除组件
-    Future.delayed(const Duration(milliseconds: 250), () {
-      if (mounted) {
-        widget.onDismiss();
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: AnimatedSlide(
-            // 从下方轻微向上移动
-            offset: _visible ? Offset.zero : const Offset(0, 0.3),
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-            child: AnimatedOpacity(
-              // 透明度从 0 逐渐变为 1
-              opacity: _visible ? 1 : 0,
-              duration: const Duration(milliseconds: 250),
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 300),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    widget.message,
-                    softWrap: true,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+导入：
+```bash
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 ```
 
-**主要实现原理：**
+### 4.18.2 全局初始化
 
-- `OverlayEntry`：在当前页面上方插入一个独立的提示组件。
-- `Center`：让提示组件显示在屏幕中央。
-- `AnimatedSlide`：实现从下往上的移动动画。
-- `AnimatedOpacity`：实现逐渐显现和消失的透明度动画。
-- `Timer`：控制提示显示时间，默认 2 秒。
-- `BoxConstraints`：限制最大宽度为 300，避免长文本占据过宽的区域。
-- `GlobalKey`：获取动画组件的状态，以便在指定时间后调用 `hide()`。
-
-### 4.19.2 调用组件
-
-首先，在需要使用 ToastBird 的 Dart 文件中导入组件：
-
+在 MaterialApp 中添加：
 ```dart
-import 'widgets/toast_bird.dart';
-```
-
-然后，在按钮的点击事件中调用：
-
-```dart
-ElevatedButton(
-  onPressed: () {
-    ToastBird.show(context, '操作成功！');
-  },
-  child: const Text('显示 Toast'),
-)
-```
-
-也可以显示较长的提示文字：
-
-```dart
-ToastBird.show(
-  context,
-  '这是一段比较长的提示文字，当文字超过最大宽度时，会自动换行显示。',
+MaterialApp(
+  builder: EasyLoading.init(),
+  home: const HomePage(),
 );
 ```
 
-### 4.19.3 自定义显示时间
-
-如果希望调整 Toast 的显示时间，可以修改 `ToastBird.show()` 中的定时器：
+如果使用 GoRouter：
 
 ```dart
-_timer = Timer(const Duration(seconds: 2), () {
-  if (identical(_entry, entry)) {
-    animationKey.currentState?.hide();
-  }
-});
+MaterialApp.router(
+  builder: EasyLoading.init(),
+  routerConfig: router,
+);
 ```
 
-例如，将 `seconds: 2` 修改为 `seconds: 3`，即可让提示多显示 1 秒。
+### 4.18.3 普通 Toast
 
-动画持续时间则由 `AnimatedSlide` 和 `AnimatedOpacity` 的 `duration` 控制。
+```dart
+// 普通提示
+EasyLoading.showToast('操作成功');
 
-### 4.19.4 注意事项
+// 成功提示
+EasyLoading.showSuccess('登录成功');
 
-1. `ToastBird.show()` 需要传入有效的 `BuildContext`，通常在页面按钮点击事件中调用。
-2. 连续调用 `ToastBird.show()` 时，会先移除之前的提示，再显示新的提示。
-3. 该组件使用 Flutter 自带的 Widget 实现，不需要安装第三方插件，可以用于 Android、iOS、Windows、macOS 和 Web。
-4. 该组件属于应用内部的自定义提示，不是调用 Android 或 iOS 系统原生 Toast。
+// 失败提示
+EasyLoading.showError('登录失败');
 
-## 4.20 本章小结
+// 信息提示
+EasyLoading.showInfo('有新消息');
+
+```
+
+默认 Toast 显示在屏幕中央，默认显示时间为 2 秒。
+
+也可以指定显示时间：
+
+```dart
+EasyLoading.showToast(
+  '操作成功',
+  duration: const Duration(milliseconds: 3000), // 本次显示 3 秒
+);
+```
+
+### 4.18.4 Loading 加载提示
+
+```dart
+// 显示加载动画
+EasyLoading.show(status: '加载中...');
+
+// 关闭加载动画
+EasyLoading.dismiss();
+```
+
+结合网络请求：
+```dart
+try {
+  await EasyLoading.show(status: '正在登录...');
+
+  await api.login();
+
+  await EasyLoading.showSuccess('登录成功');
+} catch (e) {
+  await EasyLoading.showError('登录失败');
+}
+```
+
+### 4.18.5 进度提示
+
+支持显示百分比进度：
+```dart
+EasyLoading.showProgress(
+  0.5,
+  status: '下载中 50%',
+);
+```
+
+进度值范围是 0.0 ~ 1.0。
+
+### 4.18.6 全局样式配置
+
+可以在应用启动时统一配置：
+
+```dart
+void main() {
+  EasyLoading.instance
+    // 样式
+    ..loadingStyle = EasyLoadingStyle.dark
+    // 加载动画
+    ..indicatorType = EasyLoadingIndicatorType.fadingCircle
+    // 遮罩类型
+    ..maskType = EasyLoadingMaskType.none
+    // Toast 默认位置
+    ..toastPosition = EasyLoadingToastPosition.center
+    // 默认显示时间
+    ..displayDuration = const Duration(seconds: 2)
+    // 动画时间
+    ..animationDuration = const Duration(milliseconds: 200)
+    // 字体大小
+    ..fontSize = 15
+    // 圆角
+    ..radius = 5
+    // 加载动画大小
+    ..indicatorSize = 40;
+
+  runApp(...);
+}
+```
+
+## 4.19 本章小结
 
 本章介绍了 Flutter 开发中常用的 UI 组件：
 
-- 基础显示组件：`Text`、`SelectableText`、`SelectionArea`、`Image`、`Icon`、`Card`、`Table`、`ListTile`。
+- 基础显示组件：`Text`、`SelectableText`、`SelectionArea`、`Image`、`ClipRRect`、`Icon`、`Card`、`Table`、`ListTile`。
 - 交互组件：`Button`、`TextField`、`Checkbox`、`Radio`、`Switch`、`Slider`。
 - 滚动组件：`ListView`、`GridView`、`SingleChildScrollView`、`TabBarView`。
 - 导航组件：`TabBar`、`Drawer`、`DropdownMenu`。
-- 提示组件：`CircularProgressIndicator`、`showDialog()`、`ToastBird.show()`（自定义组件）。
+- 提示组件：`CircularProgressIndicator`、`Tooltip`、`AlertDialog`、`EasyLoading`（第三方组件）。
 
 # 第五章 UI 进阶
 
@@ -3079,7 +3205,7 @@ _timer = Timer(const Duration(seconds: 2), () {
 MaterialApp(
   theme: ThemeData(
     colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue, // 根据种子颜色生成配色方案
+      seedColor: Colors.white, // 根据种子颜色生成配色方案
     ),
     useMaterial3: true, // 使用 Material 3 设计规范
   ),
@@ -3982,6 +4108,8 @@ class _FocusPageState extends State<FocusPage> {
 }
 ```
 
+注意：`FocusNode` 需要由 `State` 持有，并在 `dispose()` 中释放，不要在 `build()` 中反复创建。
+
 ### 7.5.2 点击空白处关闭键盘
 
 可以使用 `GestureDetector` 包裹页面，在点击空白处时取消当前焦点。
@@ -4003,8 +4131,6 @@ GestureDetector(
   ),
 )
 ```
-
-注意：`FocusNode` 需要由 `State` 持有，并在 `dispose()` 中释放，不要在 `build()` 中反复创建。
 
 ## 7.6 表单与输入验证
 
