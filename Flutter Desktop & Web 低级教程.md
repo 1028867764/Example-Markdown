@@ -804,11 +804,8 @@ server {
     # 处理 Web 路由，避免刷新页面时出现 404
     location / {
         try_files $uri $uri/ /index.html;
-    }
-
-    # 静态资源不存在时返回 404
-    location ~* \.(js|mjs|wasm|json|png|jpg|jpeg|gif|svg|ico|css|woff2?)$ {
-        try_files $uri =404;
+        # 禁用强缓存，每次请求都向服务器校验是否更新（适合 index.html 等入口文件，避免发布后仍读旧版本）
+        add_header Cache-Control "no-cache, must-revalidate" always;
     }
 }
 ```
@@ -869,6 +866,7 @@ server {
     # Flutter Web 路由
     location / {
         try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache, must-revalidate" always;
     }
 }
 ```
@@ -898,12 +896,6 @@ http://127.0.0.1:8000/users/
 Django 处理请求并返回 JSON 数据，Nginx 再将结果返回给浏览器。
 
 这样，浏览器访问前端和 API 时使用的是相同的协议、域名和端口，因此不需要额外配置 CORS。
-
-注意：
-
-- `root` 指向 Flutter Web 构建文件所在目录。
-- `proxy_pass` 末尾的 `/` 会影响转发路径。例如，请求 `/api/users/` 会被转发为 `/users/`。
-- 如果前端和后端使用不同的域名或端口，则可能需要通过 Django 的 `django-cors-headers` 配置跨域访问。
 
 ## 3.6 首屏加载解决方案
 
