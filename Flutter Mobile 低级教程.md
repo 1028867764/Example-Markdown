@@ -1270,6 +1270,8 @@ Container(
 
 ## 3.4 Row 与 Column
 
+### 3.4.1 常用属性
+
 `Row` 和 `Column` 用于排列多个子组件。
 
 - `Row`：水平方向排列。
@@ -1283,14 +1285,14 @@ Container(
 | `mainAxisAlignment`  | 主轴方向上的对齐方式  |
 | `crossAxisAlignment` | 交叉轴方向上的对齐方式 |
 | `mainAxisSize`       | 主轴占用空间的大小   |
-| `spacing`            | 子组件之间的间距    |
 
 其中：
 
 - Row 的主轴是水平方向，交叉轴是垂直方向。
 - Column 的主轴是垂直方向，交叉轴是水平方向。
+- 属性 `mainAxisAlignment`、`crossAxisAlignment` 只对直接子组件有效，不会自动穿透到孙组件或更深层嵌套的组件。
 
-### 3.4.1 mainAxisAlignment 常用枚举值
+### 3.4.2 mainAxisAlignment 常用枚举值
 
 | 枚举值                              | 作用             |
 | -------------------------------- | -------------- |
@@ -1301,7 +1303,7 @@ Container(
 | `MainAxisAlignment.spaceAround`  | 子组件周围均匀分布空间    |
 | `MainAxisAlignment.spaceEvenly`  | 所有间隔均匀分布       |
 
-### 3.4.2 crossAxisAlignment 常用枚举值
+### 3.4.3 crossAxisAlignment 常用枚举值
 
 | 枚举值                          | 作用              |
 | ---------------------------- | --------------- |
@@ -1310,7 +1312,7 @@ Container(
 | `CrossAxisAlignment.center`  | 居中对齐            |
 | `CrossAxisAlignment.stretch` | 拉伸子组件，使其占满交叉轴空间 |
 
-### 3.4.3 mainAxisSize 常用枚举值
+### 3.4.4 mainAxisSize 常用枚举值
 
 `mainAxisSize` 用于设置 Row 或 Column 在主轴方向上占用空间的大小。
 
@@ -1334,7 +1336,7 @@ Row(
 )
 ```
 
-### 3.4.4 枚举值简写
+### 3.4.5 枚举值简写
 
 从 Dart 3.10 开始，Dart 引入了枚举值简写（Dot Shorthands）语法。
 
