@@ -801,10 +801,15 @@ server {
     root D:/Web/flutter_web;
     index index.html;
 
-    # 处理 Web 路由，避免刷新页面时出现 404
+    # 静态资源不存在时返回 404
+    location ~* \.(js|mjs|wasm)$ {
+        try_files $uri =404;
+        # 禁用强缓存，每次请求都向服务器校验是否更新
+        add_header Cache-Control "no-cache, must-revalidate" always;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
-        # 禁用强缓存，每次请求都向服务器校验是否更新（适合 index.html 等入口文件，避免发布后仍读旧版本）
         add_header Cache-Control "no-cache, must-revalidate" always;
     }
 }
@@ -853,6 +858,11 @@ server {
     # Flutter Web 静态文件
     root D:/Web/flutter_web;
     index index.html;
+
+    location ~* \.(js|mjs|wasm)$ {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+    }
 
     # Django API 反向代理
     location /api/ {
