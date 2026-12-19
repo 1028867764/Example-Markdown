@@ -5789,7 +5789,30 @@ class ImageUploadService {
 }
 ```
 
-### 10.5.4 平台配置说明与实战避坑
+### 10.5.4 后端接收要点（以 DRF 后端中转 COS 为例）
+
+前端用 `FormData` 打包成 `multipart/form-data` 发上来后，服务端不能按单张图直接取键：
+
+- **`getlist` 取全量文件**：`request.FILES` 是多值字典，直接按下标/键取值常只拿到最后一张；DRF 侧通常用 `request.FILES.getlist('files')`（或对齐 `files[]`）取出整批文件列表。
+- **`for ... in` 逐个校验与转存**：遍历列表时依次做大小/类型校验、生成防冲突 Key，再把文件流转存到 COS 并收集 URL 返回给 Flutter。
+
+```python
+class MultiImageUploadView(APIView):
+    def post(self, request):
+        files = request.FILES.getlist('files')  # 对应前端 FormData 字段名
+        urls = []
+
+        for f in files:
+            # 校验大小/类型、生成唯一 Key（略）
+            url = upload_to_cos(f)  # 内部调用 COS SDK 转存（略）
+            urls.append(url)
+
+        return Response({'urls': urls})
+```
+
+* **代价提示**：走后端中转会占服务器带宽与超时预算；图片多、体积大时，更常见的是改用前端直传 COS，只把 URL 列表提交给 DRF 入库。中小体量、需要后端强鉴权/打水印/审图时，DRF `getlist` + `for ... in` 转存完全够用。
+
+### 10.5.5 平台配置说明与实战避坑
 
 * **Android：** 现代 Photo Picker 多数场景无需额外配置存储权限；若涉及旧版路径或指定目录需留意权限配置。
 * **iOS：** 需要在 `ios/Runner/Info.plist` 中声明相机和照片库访问用途说明。
