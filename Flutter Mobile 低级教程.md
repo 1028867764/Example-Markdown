@@ -4349,7 +4349,7 @@ ElevatedButton(
 
 ## 7.4 命名路由、全局导航键与启动分流
 
-### 7.4.1 `routes`、`initialRoute` 与 `navigatorKey` 基础配置
+### 7.4.1 routes、initialRoute 与 navigatorKey 基础配置
 
 在前面的小节里，每次跳转都要手写 `MaterialPageRoute` 或 `CupertinoPageRoute`，页面一多就会散落在各个按钮里。
 
@@ -4393,7 +4393,7 @@ class MyApp extends StatelessWidget {
 * 静态 `routes` 表适合结构固定的页面；如果详情页需要强类型参数，建议用 `onGenerateRoute` 统一解析 `RouteSettings.arguments`，或者在业务规模扩大后切换到声明式路由。
 * 在移动端 App 中，`access_token` 优先用 `flutter_secure_storage` 保存；若后续涉及 Web 端部署遇到安全存储兼容性问题，可按目标平台单独替换为 `SharedPreferences` 等方案。
 
-### 7.4.2 启动分流（根据 `access_token` 跳转）
+### 7.4.2 启动分流（根据 access_token 跳转）
 
 冷启动时如果直接写死 `initialRoute: '/home'`，未登录用户会先闪一下首页再被踢走；如果异步读取 `access_token` 完成后用 `pushNamed`，启动过渡页又会残留在栈里。更稳妥的做法是：**先进 `/splash` 做校验，校验完成后用 `rootNavigatorKey.currentState?.pushNamedAndRemoveUntil` 把启动页清掉**。
 
@@ -5310,13 +5310,11 @@ dio.interceptors.add(
 
 注意：Access Token 通常具有有效期。过期后，服务器可能返回 401 状态码。实际项目可以根据后端提供的认证机制实现 Token 刷新或重新登录。
 
-## 9.7 文件上传与下载
+## 9.7 文件上传
 
-Dio 支持文件上传和下载，常用于用户头像上传、图片提交、文件下载等功能。
+### 9.7.1 FormData 和 MultipartFile
 
-### 9.7.1 文件上传
-
-Dio 可以通过 `FormData` 和 `MultipartFile` 上传文件。
+Dio 可以通过 `FormData.fromMap({})` 和 `MultipartFile.fromFile()` 上传文件。
 
 首先导入相关库：
 
@@ -5350,8 +5348,9 @@ print(response.data);
 
 其中：
 
-- `FormData`：用于构建表单数据。
+- `FormData.fromMap({})`：用于构建表单数据。
 - `MultipartFile.fromFile()`：将本地文件转换为可上传的文件对象。
+- `filePath`：本地文件的路径。
 - `filename`：指定上传文件的名称。
 
 如果服务器要求同时提交其他字段，也可以放入 `FormData`：
@@ -5365,56 +5364,80 @@ FormData formData = FormData.fromMap({
 
 注意：实际项目中，文件路径通常由图片选择器、文件选择器等插件提供，不应直接假设固定的本地路径。
 
-### 9.7.2 文件下载
+### 9.7.2 上传进度监听
 
-可以使用 Dio 的 `download()` 方法下载文件。
-
-```dart
-// 文件下载地址
-String url = 'https://example.com/files/demo.pdf';
-
-// 本地保存路径
-String savePath = '/storage/emulated/0/Download/demo.pdf';
-
-// 下载文件
-await dio.download(
-  url,
-  savePath,
-);
-
-print('下载完成');
-```
-
-### 9.7.3 下载进度监听
-
-可以通过 `onReceiveProgress` 监听文件下载进度。
+在上传大文件或多张图片时，可以通过 `dio.post()` 的 `onSendProgress` 回调获取已发送字节数（`sent`）和总字节数（`total`），用于更新进度条或禁用重复点击。传入回调后，Dio 会在发送请求体的过程中**自动调用**它，不需要手动循环触发。
 
 ```dart
-await dio.download(
-  'https://example.com/files/demo.pdf',
-  '/storage/emulated/0/Download/demo.pdf',
+double progress = 0.0;
+int _lastUiUpdateMs = 0;
 
-  // 下载进度回调
-  onReceiveProgress: (received, total) {
-    if (total > 0) {
-      // 计算下载百分比
-      double progress = received / total * 100;
-
-      print('下载进度：${progress.toStringAsFixed(1)}%');
+final response = await dio.post(
+  '/upload/',
+  data: formData,
+  onSendProgress: (int sent, int total) {
+    if (total <= 0) return;
+    final next = sent / total;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // 变化 >= 1%、距上次刷新 >= 120ms 或刚好发完时再刷新，避免高频重绘
+    if ((next - progress).abs() >= 0.01 ||
+        now - _lastUiUpdateMs >= 120 ||
+        sent == total) {
+      progress = next;
+      _lastUiUpdateMs = now;
+      print('上传进度：${(progress * 100).toStringAsFixed(1)}%');
+      // setState(() {});
     }
   },
 );
+
+// 请求体发完且服务端返回后，统一收口到 100%，避免停在 98% 或因 total <= 0 漏刷
+progress = 1.0;
 ```
 
-其中：
+说明：
 
-- `received`：已经接收的数据大小。
-- `total`：文件总大小。
-- `progress`：当前下载进度百分比。
+* `sent`：当前已经发送的字节数。
+* `total`：本次请求体总字节数；部分网络环境或分块编码下可能为 `-1` 或 `0`，更新 UI 前最好先判断 `total > 0`。
+* **触发频率与结束收口**：`onSendProgress` 属于按网络缓冲区批次自动回调，不是“每 1 个字节都触发”，极快网络或小文件甚至可能只跳几次或直接接近完成；因此建议做简单节流（如用 `.abs()` 算变化幅度，兼容重试/回退），并在 `await dio.post(...)` 正常结束后手动把 `progress` 设为 `1.0`（下一轮上传前再重置为 `0.0`）。
+* **结合页面状态更新**：在 `StatefulWidget` 里把 `progress` 存为状态字段，在 `setState` 中更新即可；如果使用 Riverpod 等状态管理，也可把进度暴露给页面监听。
+* 可以将计算得到的进度绑定到 `LinearProgressIndicator` 等组件，实现可视化的上传进度条。
 
-可以将计算得到的进度绑定到 `LinearProgressIndicator` 等组件，实现可视化的下载进度条。
+### 9.7.3 取消上传（`CancelToken`）
 
-注意：Android 和 iOS 对文件存储位置及访问权限有不同要求，实际项目应根据平台选择合适的文件保存目录。
+如果用户在上传中途返回上一页或点击“取消”，可以传入 `CancelToken` 中止请求：
+
+```dart
+final cancelToken = CancelToken();
+
+try {
+  final response = await dio.post(
+    '/upload/',
+    data: formData,
+    cancelToken: cancelToken,
+    onSendProgress: (sent, total) {
+      if (total > 0) {
+        print('进度：${(sent / total * 100).toStringAsFixed(0)}%');
+      }
+    },
+  );
+  print(response.data);
+} on DioException catch (e) {
+  if (CancelToken.isCancel(e)) {
+    print('已取消上传');
+  } else {
+    rethrow;
+  }
+}
+
+// 需要中止时调用：
+// cancelToken.cancel('用户主动取消');
+```
+
+**实战小贴士**
+
+* **多图一次性上传**：把 `MultipartFile.fromFile` 放进 `List` 再塞进 `FormData` 即可，依然共用同一个 `onSendProgress`（注意和后端确认字段名是 `files` 还是 `files[]`）。
+* **超时与鉴权联动**：文件上传耗时通常比普通 JSON 接口长，可单独调大 `sendTimeout`；若接口返回 `401`，仍由全局拦截器统一清理 `access_token` 并跳转登录页，避免在 `catch` 里重复弹错误提示。
 
 # 第十章 平台功能与插件
 
@@ -5681,52 +5704,102 @@ flutter pub add image_picker
 
 导入插件：
 
-```bash
+```dart
 import 'package:image_picker/image_picker.dart';
 ```
 
-### 10.5.2 从相册选择图片
+### 10.5.2 多图选择与合并暂存（相册多选 + 相机追加）
+
+相机原生通常一次只拍一张，因此需要“一次性上传多张（可能来自相机或相册）”时，常见交互是**先挑好一个 `List<XFile>` 预览列表，再点“开始上传”**：
 
 ```dart
-Future<void> pickImage() async {
-  final picker = ImagePicker();
+class MultiImagePickerHelper {
+  MultiImagePickerHelper(this._picker);
 
-  // 打开系统相册
-  final XFile? image = await picker.pickImage(
-    source: ImageSource.gallery,
-  );
+  final ImagePicker _picker;
 
-  if (image != null) {
-    print(image.path); // 图片文件路径
+  /// 从相册一次选多张
+  Future<List<XFile>> pickFromGallery({int limit = 9}) async {
+    return _picker.pickMultiImage(
+      limit: limit,
+      imageQuality: 85,
+    );
+  }
+
+  /// 拍一张照片，用于追加到待上传队列
+  Future<XFile?> pickFromCamera() async {
+    return _picker.pickImage(
+      source: ImageSource.camera,
+      imageQuality: 85,
+    );
+  }
+}
+
+// 调用示例：
+
+// 1. 先实例化 ImagePicker（页面或 State 中建议复用同一个实例）
+final picker = ImagePicker();
+
+// 2. 再传入 MultiImagePickerHelper
+final pickerHelper = MultiImagePickerHelper(picker);
+```
+
+### 10.5.3 结合 Dio 一次性上传多张
+
+选图与上传拆开后，直接复用第 9 章的 `Dio` 鉴权客户端（含 `access_token` 注入与 `401` 自动登出）：
+
+```dart
+import 'package:dio/dio.dart';
+
+class ImageUploadService {
+  ImageUploadService(this._dio);
+
+  final Dio _dio;
+
+  Future<Response<dynamic>> uploadImages({
+    required List<XFile> files,
+    String fieldName = 'files', // 视后端字段名而定，也可能是 'files[]'
+    Map<String, dynamic>? extraFields,
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    if (files.isEmpty) {
+      throw ArgumentError('请至少选择一张图片');
+    }
+
+    final multipartFiles = await Future.wait(
+      files.map(
+        (file) => MultipartFile.fromFile(
+          file.path,
+          filename: file.name,
+        ),
+      ),
+    );
+
+    final formData = FormData.fromMap({
+      ...?extraFields,
+      fieldName: multipartFiles,
+    });
+
+    return _dio.post(
+      '/upload/images',
+      data: formData,
+      onSendProgress: onProgress,
+    );
   }
 }
 ```
 
-### 10.5.3 调用相机拍照
+### 10.5.4 平台配置说明与实战避坑
 
-```dart
-Future<void> takePhoto() async {
-  final picker = ImagePicker();
-
-  // 打开系统相机
-  final XFile? image = await picker.pickImage(
-    source: ImageSource.camera,
-  );
-
-  if (image != null) {
-    print(image.path); // 拍摄照片的路径
-  }
-}
-```
-
-### 10.5.4 平台配置说明
-
-- **Android：** 无需额外配置权限，插件可以直接调用系统相机和相册。
-- **iOS：** 需要在 `ios/Runner/Info.plist` 中声明相机和照片库访问用途说明。
-- **Windows：** 支持通过系统文件选择器选择图片，但默认不支持直接调用相机拍照。
-- **Web：** 支持通过浏览器选择图片，也可以根据浏览器支持情况调用摄像头。
-
-注意：使用相机拍摄的图片通常保存在应用缓存目录中，如果需要永久保存，应自行将图片移动到合适的存储位置。
+* **Android：** 现代 Photo Picker 多数场景无需额外配置存储权限；若涉及旧版路径或指定目录需留意权限配置。
+* **iOS：** 需要在 `ios/Runner/Info.plist` 中声明相机和照片库访问用途说明。
+* **Windows：** 支持通过系统文件选择器选择图片，但默认不支持直接调用相机拍照。
+* **Web：** 支持通过浏览器选择图片，也可以根据浏览器支持情况调用摄像头。
+* **缓存目录：** 使用相机拍摄的图片通常保存在应用缓存目录中，如需永久保存应自行移动到合适位置。
+* **字段名对齐：** 确认后端接收的是 `files`、`files[]` 还是分多次单图接口。
+* **内存与超时：** 多图原图直接进 `FormData` 容易 OOM 或超时，建议设 `imageQuality` / `maxWidth` / `maxHeight` 压缩并调大 `sendTimeout`。
+* **部分失败处理：** 整批上传只要一张失败就会整单报错；若允许“部分成功”，可改成分批并发（如每次 3 张）。
+* **401 联动：** 多图上传触发 `401` 时，确保全局拦截器清 token 并跳登录页后，页面 `catch` 不要再弹重复的“上传失败”提示。
 
 官方文档：[image_picker](https://pub.dev/packages/image_picker?utm_source=chatgpt.com)
 
