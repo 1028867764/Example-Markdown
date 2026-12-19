@@ -4347,26 +4347,35 @@ ElevatedButton(
 - `Navigator.pop(context, '苹果')` 用于关闭当前页面，并将字符串 `'苹果'` 返回给上一页。
 - 如果用户直接返回而没有传递数据，接收到的结果可能是 `null`。实际开发中需要根据情况处理。
 
-## 7.4 命名路由与启动分流
+## 7.4 命名路由、全局导航键与启动分流
 
-### 7.4.1 `routes` 与 `initialRoute` 基础配置
+### 7.4.1 `routes`、`initialRoute` 与 `navigatorKey` 基础配置
 
 在前面的小节里，每次跳转都要手写 `MaterialPageRoute` 或 `CupertinoPageRoute`，页面一多就会散落在各个按钮里。
 
-**命名路由**的做法是：先在 `MaterialApp` 上用字符串路径统一登记页面，再用 `initialRoute` 指定启动时的第一张页面。
+**命名路由**的做法是：先在 `MaterialApp` 上用字符串路径统一登记页面，再用 `initialRoute` 指定启动时的第一张页面；同时挂上 `navigatorKey`，让**没有 `BuildContext` 的地方**（如网络拦截器收到 `401` 自动登出）也能安全执行命名路由跳转。
 
 ```dart
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: rootNavigatorKey,
       initialRoute: '/splash',
       routes: {
         '/splash': (context) => const SplashPage(),
         '/login': (context) => const LoginPage(),
         '/home': (context) => const HomePage(),
+      },
+      onUnknownRoute: (settings) {
+        return MaterialPageRoute(
+          builder: (_) => const LoginPage(),
+          settings: settings,
+        );
       },
     );
   }
@@ -4375,33 +4384,20 @@ class MyApp extends StatelessWidget {
 
 常见调用方式：
 
-- `Navigator.pushNamed(context, '/home');`：按路由名压入新页面。
-- `Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);`：跳到命名路由的同时清空旧栈。
-- 返回上一页依旧使用 `Navigator.pop(context);`。
+* `Navigator.pushNamed(context, '/home');`：按路由名压入新页面。
+* `rootNavigatorKey.currentState?.pushNamedAndRemoveUntil('/home', (route) => false);`：跳到命名路由的同时清空旧栈（适合启动分流、登录成功、主动退出与 401 强制回退）。
+* 返回上一页依旧使用 `Navigator.pop(context);`。
 
-注意：静态 `routes` 表适合结构固定的页面；如果页面需要强类型参数或动态拼接路径，通常会在 `onGenerateRoute` 里做解析，或者直接切到声明式路由。
+补充建议：
+
+* 静态 `routes` 表适合结构固定的页面；如果详情页需要强类型参数，建议用 `onGenerateRoute` 统一解析 `RouteSettings.arguments`，或者在业务规模扩大后切换到声明式路由。
+* 在移动端 App 中，`access_token` 优先用 `flutter_secure_storage` 保存；若后续涉及 Web 端部署遇到安全存储兼容性问题，可按目标平台单独替换为 `SharedPreferences` 等方案。
 
 ### 7.4.2 启动分流（根据 `access_token` 跳转）
 
-冷启动时如果直接写死 `initialRoute: '/home'`，未登录用户会先看到首页再被踢走；如果异步读取 `access_token` 完成后用 `pushNamed`，启动过渡页又会残留在栈里。更稳妥的做法是：**先进 `/splash` 做校验，校验完成后用 `Navigator.of(context).pushNamedAndRemoveUntil` 把启动页清掉**。
+冷启动时如果直接写死 `initialRoute: '/home'`，未登录用户会先闪一下首页再被踢走；如果异步读取 `access_token` 完成后用 `pushNamed`，启动过渡页又会残留在栈里。更稳妥的做法是：**先进 `/splash` 做校验，校验完成后用 `rootNavigatorKey.currentState?.pushNamedAndRemoveUntil` 把启动页清掉**。
 
 ```dart
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      initialRoute: '/splash',
-      routes: {
-        '/splash': (context) => const SplashPage(),
-        '/login': (context) => const LoginPage(),
-        '/home': (context) => const HomePage(),
-      },
-    );
-  }
-}
-
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -4411,6 +4407,7 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage> {
   bool _navigated = false;
+  bool _isChecking = false;
 
   @override
   void initState() {
@@ -4422,22 +4419,31 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _bootstrap() async {
-    if (_navigated) return;
+    if (_navigated || _isChecking) return;
+    _isChecking = true;
 
-    final hasValidToken = await _checkAccessToken();
-    if (!mounted || _navigated) return;
+    try {
+      final hasValidToken = await _checkAccessToken().timeout(
+        const Duration(seconds: 6),
+        onTimeout: () => false,
+      );
+      if (!mounted || _navigated) return;
 
-    _navigated = true;
-    final targetRoute = hasValidToken ? '/home' : '/login';
+      _navigated = true;
+      final targetRoute = hasValidToken ? '/home' : '/login';
 
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      targetRoute,
-      (route) => false,
-    );
+      rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+        targetRoute,
+        (route) => false,
+      );
+    } finally {
+      _isChecking = false;
+    }
   }
 
   Future<bool> _checkAccessToken() async {
-    // 示例：读取本地凭证并判断是否为空/过期；实际项目可在此尝试刷新 token
+    // 1. 从 flutter_secure_storage 读取 access_token
+    // 2. 为空直接返回 false；非空则请求校验接口（如 /auth/me），401 清理本地 token 并返回 false
     await Future<void>.delayed(const Duration(milliseconds: 300));
     return false;
   }
@@ -4457,13 +4463,16 @@ class _SplashPageState extends State<SplashPage> {
 启动：/splash
 校验通过：清空旧栈 → /home
 校验失败：清空旧栈 → /login
+拦截器 401：清空 token → rootNavigatorKey 清空旧栈 → /login
 ```
 
-**注意：**
+### 7.4.3 常见坑与联调清单
 
-- **别在 `initState()` 里直接 `await` 跳转**：`initState` 本身不是 `async` 函数，配合 `addPostFrameCallback` 触发异步校验会更清晰，也更容易在 `await` 后做 `mounted` 检查。
-- **异步校验后务必检查 `mounted`**：如果用户提前离开或页面被销毁，再调用 `Navigator.of(context)` 会触发上下文已失效的问题。
-- **生产环境建议给校验加超时或兜底**：弱网或本地存储异常时，如果 `_checkAccessToken()` 一直不返回，启动页会卡在加载圈；通常需要超时回退到 `/login` 或允许重试。
+- **别在 `initState()` 里直接 `await` 跳转**：`initState` 不是 `async` 函数，配合 `addPostFrameCallback` 触发异步校验，既能保证 `Navigator` 已挂载，也方便在 `await` 后做 `mounted` 检查。
+- **必须绑定 `navigatorKey`**：`MaterialApp` 必须传入 `navigatorKey: rootNavigatorKey`，否则 `currentState` 为 `null` 时会静默跳过跳转。
+- **双保险防重复跳转**：启动分流用 `_navigated` + `_isChecking` 防重入；拦截器收到 `401` 时加 `isHandlingUnauthorized` 锁，避免多个并发请求同时触发 `logout()` 和重复 `pushNamedAndRemoveUntil`。
+- **超时与弱网兜底**：`_checkAccessToken()` 必须带超时或异常分支，防止卡死在加载圈；如果业务上“断网但本地有未过期 token”允许离线进首页，则需把“网络超时”和“服务端明确返回 401”拆开处理。
+- **统一收口到全局导航键**：无论是主动退出、登录成功，还是拦截器 `401` 被动踢出，都统一走 `AuthNotifier.logout()` 清理凭证并经由 `rootNavigatorKey.currentState?.pushNamedAndRemoveUntil` 跳转，避免多个页面各自维护一套路由调用。
 
 # 第八章 状态管理
 
