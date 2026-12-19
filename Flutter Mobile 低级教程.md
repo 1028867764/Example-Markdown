@@ -2290,6 +2290,15 @@ TextField(
 // 获取输入内容
 print(controller.text);
 
+// 一般赋值（会重置光标位置）
+controller.text = '新文本';
+
+// 需要同时控制光标/选区时（例如把光标放到末尾）
+controller.value = TextEditingValue(
+  text: '新文本',
+  selection: TextSelection.collapsed(offset: '新文本'.length),
+);
+
 // 清空输入框
 controller.clear();
 
@@ -2299,6 +2308,14 @@ controller.clear();
     super.dispose();
   }
 ```
+
+**注意：**
+
+- 直接通过 `controller.text = '...'` 修改内容时，光标会被重置到开头（且选区会被清空）；如果还要保留光标或选区，改用 `controller.value = TextEditingValue(...)`。
+- **`selection`** 控制的是输入框里的**光标位置或选中范围**（类型是 `TextSelection`）。
+- **`TextSelection.collapsed(offset: ...)`** 表示**折叠态选区**——也就是没有选中任何文字，只放一根光标；`offset` 是从 `0` 开始算的字符偏移量。
+- 传 `'新文本'.length`（这里是 `3`），就是把光标落在第 3 个字符后面，也就是**末尾**。
+- 如果想**选中一段文字**而不是只放光标，通常用 `TextSelection(baseOffset: 起点, extentOffset: 终点)`（比如从 `0` 到 `2`）。
 
 ## 4.8 选项与配置
 
@@ -3195,9 +3212,484 @@ void main() {
 - 导航组件：`TabBar`、`Drawer`、`DropdownMenu`。
 - 提示组件：`CircularProgressIndicator`、`Tooltip`、`AlertDialog`、`EasyLoading`（第三方组件）。
 
-# 第五章 UI 进阶
+# 第五章 用户交互与事件处理
 
-## 5.1 Theme 主题配置
+## 5.1 点击事件
+
+Flutter 使用 `onPressed`、`onTap` 等回调函数处理用户的点击操作。
+
+不同组件使用的点击事件属性有所不同。
+
+### 5.1.1 ElevatedButton 点击事件
+
+```dart
+ElevatedButton(
+  onPressed: () {
+    print('按钮被点击了');
+  },
+  child: Text('点击我'),
+)
+```
+
+### 5.1.2 IconButton 点击事件
+
+```dart
+IconButton(
+  icon: Icon(Icons.favorite),
+  onPressed: () {
+    print('收藏按钮被点击了');
+  },
+)
+```
+
+### 5.1.3 点击事件与状态更新
+
+在 `StatefulWidget` 中，可以通过 `setState()` 更新界面。
+
+```dart
+class CounterPage extends StatefulWidget {
+  const CounterPage({super.key});
+
+  @override
+  State<CounterPage> createState() => _CounterPageState();
+}
+
+class _CounterPageState extends State<CounterPage> {
+  int count = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text('当前计数：$count'),
+
+        ElevatedButton(
+          onPressed: () {
+            setState(() {
+              count++; // 修改状态并刷新界面
+            });
+          },
+          child: Text('增加'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+注意：
+
+- `onPressed: null` 表示按钮不可点击。
+- `onPressed: () {}` 表示按钮可以点击，但点击后不执行任何操作。
+- `setState()` 用于通知 Flutter 重新构建界面。
+
+## 5.2 GestureDetector 手势识别
+
+`GestureDetector` 是一个手势识别组件，可以识别点击、双击、长按、拖动等操作。
+
+它本身不会显示任何内容，通常通过 `child` 包裹其他组件。
+
+```dart
+GestureDetector(
+  onTap: () {
+    print('单击');
+  },
+  onDoubleTap: () {
+    print('双击');
+  },
+  onLongPress: () {
+    print('长按');
+  },
+  child: Container(
+    width: 150,
+    height: 100,
+    color: Colors.blue,
+    alignment: Alignment.center,
+    child: Text(
+      '点击或长按',
+      style: TextStyle(color: Colors.white),
+    ),
+  ),
+)
+```
+
+## 5.3 InkWell 水波纹效果
+
+`InkWell` 是一个支持 Material 水波纹点击效果的组件，常用于按钮、列表项和卡片等交互场景。
+
+### 5.3.1 基本用法
+
+```dart
+Material(
+  color: Colors.transparent, // 设置透明背景
+  child: InkWell(
+    onTap: () {
+      print('单击');
+    },
+    onDoubleTap: () {
+      print('双击');
+    },
+    onLongPress: () {
+      print('长按');
+    },
+    child: Container(
+      padding: EdgeInsets.all(20),
+      child: Text('点击查看水波纹效果'),
+    ),
+  ),
+)
+```
+
+**注意：** `InkWell` 通常需要放在 `Material` 组件内部，才能正常显示水波纹效果。
+
+### 5.3.2 自定义水波纹样式
+
+```dart
+Material(
+  color: Colors.transparent,
+  child: Ink(
+    decoration: BoxDecoration(
+      color: Colors.white, // 背景颜色
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: InkWell(
+      onTap: () {
+        print('点击了');
+      },
+      splashColor: Colors.blue.withAlpha(50), // 水波纹颜色
+      highlightColor: Colors.blue.withAlpha(20), // 按压高亮颜色
+      borderRadius: BorderRadius.circular(12), // 水波纹圆角
+      child: Container(
+        padding: EdgeInsets.all(20),
+        child: Text('点击我'),
+      ),
+    ),
+  ),
+)
+```
+
+**解释：** 如果使用 `Container` 设置背景颜色，水波纹可能被背景遮挡。可以使用 `Material` 配合 `Ink` 设置背景。
+
+## 5.4 滚动控制（ScrollController）
+
+`ScrollController` 用于控制可滚动组件，例如 `ListView`、`GridView` 和 `SingleChildScrollView`。
+
+常见用途包括：
+
+- 获取当前滚动位置。
+- 获取最大滚动范围。
+- 滚动到指定位置。
+- 返回列表顶部。
+
+### 5.4.1 基本用法
+
+```dart
+class ScrollPage extends StatefulWidget {
+  const ScrollPage({super.key});
+
+  @override
+  State<ScrollPage> createState() => _ScrollPageState();
+}
+
+class _ScrollPageState extends State<ScrollPage> {
+  final ScrollController controller = ScrollController();
+
+  @override
+  void dispose() {
+    controller.dispose(); // 释放控制器资源
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      controller: controller, // 绑定滚动控制器
+      itemCount: 50,
+      itemBuilder: (context, index) {
+        return ListTile(
+          title: Text('项目 $index'),
+        );
+      },
+    );
+  }
+}
+```
+
+### 5.4.2 获取滚动位置
+
+```dart
+@override
+void initState() {
+  super.initState();
+  controller.addListener(() {
+    print('当前滚动位置：${controller.offset}');
+    print('最大滚动范围：${controller.position.maxScrollExtent}');
+  });
+}
+```
+
+- `offset`：当前滚动偏移量。
+- `position.maxScrollExtent`：最大滚动范围。
+
+注意：上述监听代码通常放在 `initState()` 中进行注册，不要直接放在 `build()` 中重复注册。
+
+
+
+### 5.4.3 滚动到指定位置
+
+```dart
+// 平滑滚动到距离顶部 500 像素的位置
+controller.animateTo(
+  500,
+  duration: Duration(milliseconds: 500),
+  curve: Curves.easeInOut,
+);
+
+// 立即跳转到距离顶部 500 像素的位置
+controller.jumpTo(500);
+```
+
+### 5.4.4 返回顶部
+
+```dart
+ElevatedButton(
+  onPressed: () {
+    controller.animateTo(
+      0,
+      duration: Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
+  },
+  child: Text('返回顶部'),
+)
+```
+
+## 5.5 焦点管理（FocusNode）
+
+`FocusNode` 用于管理组件的焦点状态，常用于文本输入框。
+
+例如，可以通过代码让输入框获得焦点、失去焦点，或者在用户点击页面其他位置时关闭键盘。
+
+### 5.5.1 基本用法
+
+```dart
+class FocusPage extends StatefulWidget {
+  const FocusPage({super.key});
+
+  @override
+  State<FocusPage> createState() => _FocusPageState();
+}
+
+class _FocusPageState extends State<FocusPage> {
+  final FocusNode focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    focusNode.dispose(); // 释放聚焦节点
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TextField(
+          focusNode: focusNode, // 绑定聚焦节点
+          decoration: InputDecoration(
+            labelText: '请输入内容',
+          ),
+        ),
+
+        ElevatedButton(
+          onPressed: () {
+            focusNode.requestFocus(); // 获取焦点并弹出键盘
+          },
+          child: Text('获取焦点'),
+        ),
+
+        ElevatedButton(
+          onPressed: () {
+            focusNode.unfocus(); // 取消焦点并关闭键盘
+          },
+          child: Text('取消焦点'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+注意：`FocusNode` 需要由 `State` 持有，并在 `dispose()` 中释放，不要在 `build()` 中反复创建。
+
+### 5.5.2 点击空白处关闭键盘
+
+可以使用 `GestureDetector` 包裹页面，在点击空白处时取消当前焦点。
+
+```dart
+GestureDetector(
+  onTap: () {
+    FocusScope.of(context).unfocus(); // 取消当前焦点
+  },
+  child: Scaffold(
+    body: Padding(
+      padding: EdgeInsets.all(20),
+      child: TextField(
+        decoration: InputDecoration(
+          labelText: '请输入内容',
+        ),
+      ),
+    ),
+  ),
+)
+```
+
+## 5.6 表单与输入验证
+
+Flutter 提供了 `Form` 和 `TextFormField` 组件，可以方便地创建表单并验证用户输入。
+
+### 5.6.1 基本用法
+
+```dart
+class FormPage extends StatefulWidget {
+  const FormPage({super.key});
+
+  @override
+  State<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends State<FormPage> {
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: formKey, // 绑定表单控制键
+      child: Column(
+        children: [
+          TextFormField(
+            decoration: InputDecoration(
+              labelText: '用户名',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return '请输入用户名';
+              }
+              return null; // 返回 null 表示验证通过
+            },
+          ),
+
+          SizedBox(height: 16),
+
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) { // 执行验证
+                print('表单验证通过');
+              }
+            },
+            child: Text('提交'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+```
+
+### 5.6.2 编写输入验证规则
+
+`validator` 用于编写输入验证规则，根据用户输入的内容返回验证结果。
+
+```dart
+TextFormField(
+  decoration: InputDecoration(
+    labelText: '邮箱',
+  ),
+  validator: (value) {
+    if (value == null || value.isEmpty) {
+      return '请输入邮箱'; // 验证失败，显示错误提示
+    }
+
+    if (!value.contains('@')) {
+      return '邮箱格式不正确'; // 验证失败，显示错误提示
+    }
+
+    return null; // 返回 null 表示验证通过
+  },
+)
+```
+
+**补充说明：**
+
+- 返回字符串：表示验证失败，字符串内容会显示在输入框下方。
+- 返回 `null`：表示验证通过。
+- 可以根据需要编写多个验证条件，按照顺序依次检查。
+- 如果有多个输入框，每个 `TextFormField` 都可以设置自己的 `validator`。
+
+### 5.6.3 执行输入验证
+
+通过 `formKey.currentState!.validate()` 可以触发表单验证。
+
+```dart
+ElevatedButton(
+  onPressed: () {
+    if (formKey.currentState!.validate()) {
+      print('表单验证通过');
+    } else {
+      print('表单验证失败');
+    }
+  },
+  child: Text('提交'),
+)
+```
+
+**补充说明：**
+
+- `formKey.currentState`：获取当前表单的状态对象。
+- `validate()` 会一次性验证表单中的所有输入字段。
+- 返回 `true`：所有字段验证通过。
+- 返回 `false`：至少有一个字段验证失败，同时显示对应的错误提示。
+
+### 5.6.4 TextField 和 TextFormField
+
+`TextFormField` 同样可以通过 `controller` 属性绑定 `TextEditingController`，用法和 `TextField` 一样，记得在 `dispose()` 中释放：
+
+```dart
+class _DemoState extends State<Demo> {
+  final TextEditingController _controller = TextEditingController(text: '初始值');
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TextFormField(
+          controller: _controller,
+          validator: (value) => (value == null || value.isEmpty) ? '不能为空' : null,
+        ),
+        ElevatedButton(
+          onPressed: () => print('当前内容: ${_controller.text}'),
+          child: const Text('读取内容'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+- `TextField` 适合普通文本输入。
+- `TextFormField` 是基于 `TextField` 封装的表单输入组件，支持 `validator` 等表单验证功能。
+- `Form` 通常与 `TextFormField` 配合使用。
+- `TextEditingController` 用于读取、修改和监听 `TextField` 或 `TextFormField` 中的文本内容。使用后需要在 `dispose()` 中释放资源。
+
+# 第六章 UI 进阶
+
+## 6.1 Theme 主题配置
 
 `ThemeData` 用于统一配置 Flutter 应用的主题样式，例如主题颜色、字体、按钮样式等。通过主题配置，可以让整个应用保持统一的视觉风格。
 
@@ -3223,13 +3715,13 @@ MaterialApp(
 - `appBarTheme`：配置 AppBar 的默认样式。
 - `elevatedButtonTheme`：配置 ElevatedButton 的默认样式。
 
-## 5.2 ExpansionTile 手风琴
+## 6.2 ExpansionTile 手风琴
 
 手风琴是一种可以展开和折叠内容的 UI 组件，常用于展示常见问题、设置选项和分类信息。
 
 Flutter Material 组件库提供了 `ExpansionTile`，可以方便地实现手风琴效果。
 
-### 5.2.1 基本用法
+### 6.2.1 基本用法
 
 ```dart
 ExpansionTile(
@@ -3247,7 +3739,7 @@ ExpansionTile(
 
 点击标题区域即可展开或折叠下方内容。
 
-### 5.2.2 多个手风琴
+### 6.2.2 多个手风琴
 
 可以在 `ListView` 中放置多个 `ExpansionTile`，实现多个手风琴列表。
 
@@ -3273,7 +3765,7 @@ ListView(
 )
 ```
 
-### 5.2.3 常用属性
+### 6.2.3 常用属性
 
 - `title`：手风琴标题。
 - `children`：展开后显示的子组件。
@@ -3281,7 +3773,7 @@ ListView(
 - `onExpansionChanged`：监听展开和折叠状态变化，回调参数为 `bool`。
 - `controller`：控制手风琴的展开和折叠。
 
-### 5.2.4 监听与控制展开状态
+### 6.2.4 监听与控制展开状态
 
 **监听展开状态**
 
@@ -3326,7 +3818,7 @@ ExpansionTile(
 
 注意：实际开发中，应当在组件的 State 中管理 Controller，并在 `dispose()` 中调用 `controller.dispose()` 释放资源。
 
-## 5.3 Sliver 滚动布局
+## 6.3 Sliver 滚动布局
 
 `Sliver` 是 Flutter 中用于构建复杂滚动布局的一组组件，可以让不同类型的内容组合在同一个滚动区域中。
 
@@ -3334,7 +3826,7 @@ ExpansionTile(
 
 普通的 `ListView`、`GridView` 适合简单的滚动列表，而 Sliver 更适合复杂的滚动页面。
 
-### 5.3.1 CustomScrollView
+### 6.3.1 CustomScrollView
 
 `CustomScrollView` 是 Sliver 布局的核心组件，用于组合多个 Sliver 子组件。
 
@@ -3353,7 +3845,7 @@ CustomScrollView(
 - `SliverGrid`：滚动网格。
 - `SliverToBoxAdapter`：将普通 Widget 放入 Sliver 滚动布局中。
 
-### 5.3.2 SliverAppBar 和 SliverList
+### 6.3.2 SliverAppBar 和 SliverList
 
 `SliverAppBar` 可以实现随着页面滚动而收缩的顶部应用栏。
 
@@ -3394,7 +3886,7 @@ CustomScrollView(
 - `floating`：向下滚动页面时，顶部栏是否可以快速重新显示。
 - `snap`：配合 `floating` 使用，使顶部栏快速吸附展开。
 
-### 5.3.3 SliverGrid
+### 6.3.3 SliverGrid
 
 `SliverGrid` 用于在 Sliver 滚动布局中显示网格内容。
 
@@ -3427,7 +3919,7 @@ CustomScrollView(
 )
 ```
 
-### 5.3.4 SliverToBoxAdapter
+### 6.3.4 SliverToBoxAdapter
 
 如果想在 `CustomScrollView` 中放入普通的 Flutter 组件，可以使用 `SliverToBoxAdapter` 进行包装。
 
@@ -3461,7 +3953,7 @@ CustomScrollView(
 
 `CustomScrollView` 的 `slivers` 属性只能放置 Sliver 组件，不能直接放入普通 Widget。如果需要放入普通 Widget，可以使用 `SliverToBoxAdapter` 进行包装。
 
-## 5.4 实用的 Flutter UI 组件库集合
+## 6.4 实用的 Flutter UI 组件库集合
 
 - [pub.dev](https://pub.dev/)
 - [ForUI](https://forui.dev/docs)
@@ -3476,34 +3968,37 @@ CustomScrollView(
 - [flutterbricks](https://www.flutterbricks.com/preview)
 - [GluestackUI](https://flutter.gluestack.io/docs/overview/introduction)
 
-# 第六章 页面导航与路由
+# 第七章 页面导航与路由
 
-## 6.1 Navigator 基本概念
+## 7.1 匿名路由与页面跳转
 
-Flutter 使用 `Navigator` 管理应用中的页面导航。
+### 7.1.1 路由栈管理（Stack Management）
 
-`Navigator` 通过**堆栈（Stack）** 的方式管理页面：
+把 `Navigator` 想象成一副**扑克牌**（后进先出，LIFO），每次跳转就像往牌堆顶放牌，返回就像抽走最上面那张牌：
 
-- 新页面进入时，会被压入堆栈顶部。
-- 返回上一页时，会将当前页面从堆栈顶部移除。
-- 堆栈中的页面按照后进先出（LIFO）的顺序进行管理。
+| 动作 | 常见 API | 扑克牌比喻 | 典型场景 |
+| :--- | :--- | :--- | :--- |
+| 入栈 | `push` | 往牌堆顶放一张新牌，原页面留在下面 | 普通跳转、带返回值等待 |
+| 出栈 | `pop` | 拿走最上面那张牌，回到上一张 | 返回上一页、回传结果 |
+| 清空 / 裁剪栈 | `pushAndRemoveUntil` | 按条件 `(route) => bool` 决定留下或清掉旧牌 | 退出登录清全栈、启动分流清过渡页 |
 
-例如，从首页进入详情页，再进入设置页，页面堆栈如下：
+举个连续跳转的例子，栈的变化过程是这样的：
 
-```
+```text
 首页
 首页 → 详情页
 首页 → 详情页 → 设置页
 ```
 
-当用户从设置页返回时，设置页会被移除，重新显示详情页。
+通常使用以下方法进行页面导航：
 
-通常使用以下两个方法进行页面导航：
+- `Navigator.push()`：打开新页面，将新页面压入堆栈顶部，保留上一页。
+- `Navigator.pop()`：关闭当前页面，返回上一页，并可附带返回数据。
+- `Navigator.pushAndRemoveUntil()`：推入新页面的同时，按条件清理旧路由（如 `(route) => false` 清空整个堆栈）。
 
-- `Navigator.push()`：打开新页面。
-- `Navigator.pop()`：关闭当前页面，返回上一页。
+当用户从“设置页”返回时，最顶层的“设置页”被移除，页面重新回到“详情页”。路由栈管理真正要管住的不仅是 API 名字，而是**返回键语义**：用户按返回时，应该回到**上一个合理状态**，而不是回到 Loading 页、已登出页或刚提交完的表单页。
 
-## 6.2 页面跳转（push）
+### 7.1.2 页面跳转（push）
 
 使用 `Navigator.push()` 可以打开一个新页面。
 
@@ -3569,7 +4064,7 @@ class SecondPage extends StatelessWidget {
 }
 ```
 
-## 6.3 页面返回（pop）
+### 7.1.3 页面返回（pop）
 
 使用 `Navigator.pop()` 可以关闭当前页面，返回上一个页面。
 
@@ -3597,13 +4092,62 @@ ElevatedButton(
 - 点击系统返回键，也可以关闭当前页面。
 - 只有当导航堆栈中存在上一个页面时，才能正常返回。
 
-## 6.4 iOS 风格的页面跳转效果
+### 7.1.4 清空栈并跳转（pushAndRemoveUntil）
+
+当你需要**跳到新页面的同时，把之前的历史路由按条件清理掉**时，可以使用 `Navigator.pushAndRemoveUntil()`。它最常用于**退出登录**、**完成多步向导后重置流程**，以及前面提到的**启动页分流后清掉过渡页**。
+
+基本语法：
+
+```dart
+Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (context) => const LoginPage()),
+  (route) => false, // 返回 false 表示移除之前的所有路由
+);
+```
+
+其中：
+
+- `context`：当前页面的上下文。
+- `route`：要推入堆栈顶部的新路由（如 `MaterialPageRoute` 或 `CupertinoPageRoute`）。
+- `predicate`：`(Route<dynamic> route) => bool` 判断条件。返回 `true` 的旧路由保留，返回 `false` 的旧路由移除；写 `(route) => false` 就是清空整个旧堆栈。
+
+示例（完成流程并回到首页）：
+
+```dart
+// 引导页 / 多步提交完成页中的按钮
+ElevatedButton(
+  onPressed: () {
+    // 清空之前所有页面，只保留首页，避免点返回回到已完成或引导流程
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const HomePage()),
+      (route) => false,
+    );
+  },
+  child: const Text('返回首页'),
+)
+```
+
+栈的变化过程可以这样理解：
+
+```text
+引导页 → 填写资料页 → 确认页
+清空旧栈后 → 首页
+```
+
+注意：
+
+- 如果你的应用存在嵌套 `Navigator`（例如底部 Tab 内各自包了独立导航栈），直接用默认 `context` 可能只清掉当前 Tab 的子栈，需要配合 `Navigator.of(context, rootNavigator: true)` 或 `navigatorKey` 在根栈上操作。
+- 路由被清空只代表页面栈干净了，别忘了同时清理临时表单草稿或状态管理里不再需要的流程状态。
+
+## 7.2 iOS 风格的页面跳转效果
 
 默认情况下，`MaterialPageRoute` 会根据平台采用不同的页面转场动画。
 
 如果希望页面统一采用 iOS 风格的左右滑动效果，可以使用 `cupertino_ui` 组件库提供的 `CupertinoPageRoute`。
 
-### 6.4.1 导入组件库
+### 7.2.1 导入组件库
 
 ```bash
 flutter pub add cupertino_ui
@@ -3615,7 +4159,7 @@ flutter pub add cupertino_ui
 import 'package:cupertino_ui/cupertino_ui.dart';
 ```
 
-### 6.4.2 使用 CupertinoPageRoute
+### 7.2.2 使用 CupertinoPageRoute
 
 将原来的 `MaterialPageRoute` 替换为 `CupertinoPageRoute`：
 
@@ -3634,7 +4178,7 @@ Navigator.push(
 Navigator.pop(context);
 ```
 
-### 6.4.3 页面转场效果
+### 7.2.3 页面转场效果
 
 使用 `CupertinoPageRoute` 时：
 
@@ -3643,13 +4187,13 @@ Navigator.pop(context);
 
 这种转场效果模拟了 iOS 原生应用的页面导航体验，即使在 Windows 和 Web 平台上，也可以体验类似的左右滑动效果。
 
-## 6.5 页面间传递参数
+## 7.3 页面间传递参数
 
 页面之间可以通过构造函数传递参数。
 
 例如，从首页跳转到详情页时，将商品名称和价格传递给详情页。
 
-### 6.5.1 构造函数传递参数（StatelessWidget）
+### 7.3.1 构造函数传递参数（StatelessWidget）
 
 ```dart
 // 首页
@@ -3711,7 +4255,7 @@ class DetailPage extends StatelessWidget {
 }
 ```
 
-### 6.5.2 构造函数传递参数（StatefulWidget）
+### 7.3.2 构造函数传递参数（StatefulWidget）
 
 对于 `StatefulWidget`，构造函数接收的参数需要定义在 `StatefulWidget` 部分。
 
@@ -3760,7 +4304,7 @@ class _DetailPageState extends State<DetailPage> {
 - `State` 类自身定义的属性，则可以直接通过属性名访问，无需添加 `widget.` 前缀。
 - `widget` 代表当前 `State` 对应的 `StatefulWidget` 实例。
 
-### 6.5.3 页面返回时传递数据
+### 7.3.3 页面返回时传递数据
 
 除了跳转时传递参数，也可以在返回上一页时传递数据。
 
@@ -3803,480 +4347,123 @@ ElevatedButton(
 - `Navigator.pop(context, '苹果')` 用于关闭当前页面，并将字符串 `'苹果'` 返回给上一页。
 - 如果用户直接返回而没有传递数据，接收到的结果可能是 `null`。实际开发中需要根据情况处理。
 
-# 第七章 用户交互与事件处理
+## 7.4 命名路由与启动分流
 
-## 7.1 点击事件
+### 7.4.1 `routes` 与 `initialRoute` 基础配置
 
-Flutter 使用 `onPressed`、`onTap` 等回调函数处理用户的点击操作。
+在前面的小节里，每次跳转都要手写 `MaterialPageRoute` 或 `CupertinoPageRoute`，页面一多就会散落在各个按钮里。
 
-不同组件使用的点击事件属性有所不同。
-
-### 7.1.1 ElevatedButton 点击事件
+**命名路由**的做法是：先在 `MaterialApp` 上用字符串路径统一登记页面，再用 `initialRoute` 指定启动时的第一张页面。
 
 ```dart
-ElevatedButton(
-  onPressed: () {
-    print('按钮被点击了');
-  },
-  child: Text('点击我'),
-)
-```
-
-### 7.1.2 IconButton 点击事件
-
-```dart
-IconButton(
-  icon: Icon(Icons.favorite),
-  onPressed: () {
-    print('收藏按钮被点击了');
-  },
-)
-```
-
-### 7.1.3 点击事件与状态更新
-
-在 `StatefulWidget` 中，可以通过 `setState()` 更新界面。
-
-```dart
-class CounterPage extends StatefulWidget {
-  const CounterPage({super.key});
-
-  @override
-  State<CounterPage> createState() => _CounterPageState();
-}
-
-class _CounterPageState extends State<CounterPage> {
-  int count = 0;
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text('当前计数：$count'),
-
-        ElevatedButton(
-          onPressed: () {
-            setState(() {
-              count++; // 修改状态并刷新界面
-            });
-          },
-          child: Text('增加'),
-        ),
-      ],
-    );
-  }
-}
-```
-
-注意：
-
-- `onPressed: null` 表示按钮不可点击。
-- `onPressed: () {}` 表示按钮可以点击，但点击后不执行任何操作。
-- `setState()` 用于通知 Flutter 重新构建界面。
-
-## 7.2 GestureDetector 手势识别
-
-`GestureDetector` 是一个手势识别组件，可以识别点击、双击、长按、拖动等操作。
-
-它本身不会显示任何内容，通常通过 `child` 包裹其他组件。
-
-```dart
-GestureDetector(
-  onTap: () {
-    print('单击');
-  },
-  onDoubleTap: () {
-    print('双击');
-  },
-  onLongPress: () {
-    print('长按');
-  },
-  child: Container(
-    width: 150,
-    height: 100,
-    color: Colors.blue,
-    alignment: Alignment.center,
-    child: Text(
-      '点击或长按',
-      style: TextStyle(color: Colors.white),
-    ),
-  ),
-)
-```
-
-## 7.3 InkWell 水波纹效果
-
-`InkWell` 是一个支持 Material 水波纹点击效果的组件，常用于按钮、列表项和卡片等交互场景。
-
-### 7.3.1 基本用法
-
-```dart
-Material(
-  color: Colors.transparent, // 设置透明背景
-  child: InkWell(
-    onTap: () {
-      print('单击');
-    },
-    onDoubleTap: () {
-      print('双击');
-    },
-    onLongPress: () {
-      print('长按');
-    },
-    child: Container(
-      padding: EdgeInsets.all(20),
-      child: Text('点击查看水波纹效果'),
-    ),
-  ),
-)
-```
-
-**注意：** `InkWell` 通常需要放在 `Material` 组件内部，才能正常显示水波纹效果。
-
-### 7.3.2 自定义水波纹样式
-
-```dart
-Material(
-  color: Colors.transparent,
-  child: Ink(
-    decoration: BoxDecoration(
-      color: Colors.white, // 背景颜色
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: InkWell(
-      onTap: () {
-        print('点击了');
-      },
-      splashColor: Colors.blue.withAlpha(50), // 水波纹颜色
-      highlightColor: Colors.blue.withAlpha(20), // 按压高亮颜色
-      borderRadius: BorderRadius.circular(12), // 水波纹圆角
-      child: Container(
-        padding: EdgeInsets.all(20),
-        child: Text('点击我'),
-      ),
-    ),
-  ),
-)
-```
-
-**解释：** 如果使用 `Container` 设置背景颜色，水波纹可能被背景遮挡。可以使用 `Material` 配合 `Ink` 设置背景。
-
-## 7.4 滚动控制（ScrollController）
-
-`ScrollController` 用于控制可滚动组件，例如 `ListView`、`GridView` 和 `SingleChildScrollView`。
-
-常见用途包括：
-
-- 获取当前滚动位置。
-- 获取最大滚动范围。
-- 滚动到指定位置。
-- 返回列表顶部。
-
-### 7.4.1 基本用法
-
-```dart
-class ScrollPage extends StatefulWidget {
-  const ScrollPage({super.key});
-
-  @override
-  State<ScrollPage> createState() => _ScrollPageState();
-}
-
-class _ScrollPageState extends State<ScrollPage> {
-  final ScrollController controller = ScrollController();
-
-  @override
-  void dispose() {
-    controller.dispose(); // 释放控制器资源
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      controller: controller, // 绑定滚动控制器
-      itemCount: 50,
-      itemBuilder: (context, index) {
-        return ListTile(
-          title: Text('项目 $index'),
-        );
+    return MaterialApp(
+      initialRoute: '/splash',
+      routes: {
+        '/splash': (context) => const SplashPage(),
+        '/login': (context) => const LoginPage(),
+        '/home': (context) => const HomePage(),
       },
     );
   }
 }
 ```
 
-### 7.4.2 获取滚动位置
+常见调用方式：
+
+- `Navigator.pushNamed(context, '/home');`：按路由名压入新页面。
+- `Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);`：跳到命名路由的同时清空旧栈。
+- 返回上一页依旧使用 `Navigator.pop(context);`。
+
+注意：静态 `routes` 表适合结构固定的页面；如果页面需要强类型参数或动态拼接路径，通常会在 `onGenerateRoute` 里做解析，或者直接切到声明式路由。
+
+### 7.4.2 启动分流（根据 `access_token` 跳转）
+
+冷启动时如果直接写死 `initialRoute: '/home'`，未登录用户会先看到首页再被踢走；如果异步读取 `access_token` 完成后用 `pushNamed`，启动过渡页又会残留在栈里。更稳妥的做法是：**先进 `/splash` 做校验，校验完成后用 `Navigator.of(context).pushNamedAndRemoveUntil` 把启动页清掉**。
 
 ```dart
-@override
-void initState() {
-  super.initState();
-  controller.addListener(() {
-    print('当前滚动位置：${controller.offset}');
-    print('最大滚动范围：${controller.position.maxScrollExtent}');
-  });
-}
-```
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
-- `offset`：当前滚动偏移量。
-- `position.maxScrollExtent`：最大滚动范围。
-
-注意：上述监听代码通常放在 `initState()` 中进行注册，不要直接放在 `build()` 中重复注册。
-
-
-
-### 7.4.3 滚动到指定位置
-
-```dart
-// 平滑滚动到距离顶部 500 像素的位置
-controller.animateTo(
-  500,
-  duration: Duration(milliseconds: 500),
-  curve: Curves.easeInOut,
-);
-
-// 立即跳转到距离顶部 500 像素的位置
-controller.jumpTo(500);
-```
-
-### 7.4.4 返回顶部
-
-```dart
-ElevatedButton(
-  onPressed: () {
-    controller.animateTo(
-      0,
-      duration: Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      initialRoute: '/splash',
+      routes: {
+        '/splash': (context) => const SplashPage(),
+        '/login': (context) => const LoginPage(),
+        '/home': (context) => const HomePage(),
+      },
     );
-  },
-  child: Text('返回顶部'),
-)
-```
-
-## 7.5 焦点管理（FocusNode）
-
-`FocusNode` 用于管理组件的焦点状态，常用于文本输入框。
-
-例如，可以通过代码让输入框获得焦点、失去焦点，或者在用户点击页面其他位置时关闭键盘。
-
-### 7.5.1 基本用法
-
-```dart
-class FocusPage extends StatefulWidget {
-  const FocusPage({super.key});
-
-  @override
-  State<FocusPage> createState() => _FocusPageState();
+  }
 }
 
-class _FocusPageState extends State<FocusPage> {
-  final FocusNode focusNode = FocusNode();
+class SplashPage extends StatefulWidget {
+  const SplashPage({super.key});
 
   @override
-  void dispose() {
-    focusNode.dispose(); // 释放聚焦节点
-    super.dispose();
+  State<SplashPage> createState() => _SplashPageState();
+}
+
+class _SplashPageState extends State<SplashPage> {
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 等首帧绘制完成后再执行启动校验，避免在 initState 阶段过早触发路由跳转
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bootstrap();
+    });
+  }
+
+  Future<void> _bootstrap() async {
+    if (_navigated) return;
+
+    final hasValidToken = await _checkAccessToken();
+    if (!mounted || _navigated) return;
+
+    _navigated = true;
+    final targetRoute = hasValidToken ? '/home' : '/login';
+
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      targetRoute,
+      (route) => false,
+    );
+  }
+
+  Future<bool> _checkAccessToken() async {
+    // 示例：读取本地凭证并判断是否为空/过期；实际项目可在此尝试刷新 token
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TextField(
-          focusNode: focusNode, // 绑定聚焦节点
-          decoration: InputDecoration(
-            labelText: '请输入内容',
-          ),
-        ),
-
-        ElevatedButton(
-          onPressed: () {
-            focusNode.requestFocus(); // 获取焦点并弹出键盘
-          },
-          child: Text('获取焦点'),
-        ),
-
-        ElevatedButton(
-          onPressed: () {
-            focusNode.unfocus(); // 取消焦点并关闭键盘
-          },
-          child: Text('取消焦点'),
-        ),
-      ],
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 }
 ```
 
-注意：`FocusNode` 需要由 `State` 持有，并在 `dispose()` 中释放，不要在 `build()` 中反复创建。
+栈的变化过程：
 
-### 7.5.2 点击空白处关闭键盘
-
-可以使用 `GestureDetector` 包裹页面，在点击空白处时取消当前焦点。
-
-```dart
-GestureDetector(
-  onTap: () {
-    FocusScope.of(context).unfocus(); // 取消当前焦点
-  },
-  child: Scaffold(
-    body: Padding(
-      padding: EdgeInsets.all(20),
-      child: TextField(
-        decoration: InputDecoration(
-          labelText: '请输入内容',
-        ),
-      ),
-    ),
-  ),
-)
+```text
+启动：/splash
+校验通过：清空旧栈 → /home
+校验失败：清空旧栈 → /login
 ```
 
-## 7.6 表单与输入验证
+**注意：**
 
-Flutter 提供了 `Form` 和 `TextFormField` 组件，可以方便地创建表单并验证用户输入。
-
-### 7.6.1 基本用法
-
-```dart
-class FormPage extends StatefulWidget {
-  const FormPage({super.key});
-
-  @override
-  State<FormPage> createState() => _FormPageState();
-}
-
-class _FormPageState extends State<FormPage> {
-  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
-
-  @override
-  Widget build(BuildContext context) {
-    return Form(
-      key: formKey, // 绑定表单控制键
-      child: Column(
-        children: [
-          TextFormField(
-            decoration: InputDecoration(
-              labelText: '用户名',
-              border: OutlineInputBorder(),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return '请输入用户名';
-              }
-              return null; // 返回 null 表示验证通过
-            },
-          ),
-
-          SizedBox(height: 16),
-
-          ElevatedButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) { // 执行验证
-                print('表单验证通过');
-              }
-            },
-            child: Text('提交'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-```
-
-### 7.6.2 编写输入验证规则
-
-`validator` 用于编写输入验证规则，根据用户输入的内容返回验证结果。
-
-```dart
-TextFormField(
-  decoration: InputDecoration(
-    labelText: '邮箱',
-  ),
-  validator: (value) {
-    if (value == null || value.isEmpty) {
-      return '请输入邮箱'; // 验证失败，显示错误提示
-    }
-
-    if (!value.contains('@')) {
-      return '邮箱格式不正确'; // 验证失败，显示错误提示
-    }
-
-    return null; // 返回 null 表示验证通过
-  },
-)
-```
-
-**补充说明：**
-
-- 返回字符串：表示验证失败，字符串内容会显示在输入框下方。
-- 返回 `null`：表示验证通过。
-- 可以根据需要编写多个验证条件，按照顺序依次检查。
-- 如果有多个输入框，每个 `TextFormField` 都可以设置自己的 `validator`。
-
-### 7.6.3 执行输入验证
-
-通过 `formKey.currentState!.validate()` 可以触发表单验证。
-
-```dart
-ElevatedButton(
-  onPressed: () {
-    if (formKey.currentState!.validate()) {
-      print('表单验证通过');
-    } else {
-      print('表单验证失败');
-    }
-  },
-  child: Text('提交'),
-)
-```
-
-**补充说明：**
-
-- `formKey.currentState`：获取当前表单的状态对象。
-- `validate()` 会一次性验证表单中的所有输入字段。
-- 返回 `true`：所有字段验证通过。
-- 返回 `false`：至少有一个字段验证失败，同时显示对应的错误提示。
-
-### 7.6.4 TextField 和 TextFormField
-
-`TextFormField` 同样可以通过 `controller` 属性绑定 `TextEditingController`，用法和 `TextField` 一样，记得在 `dispose()` 中释放：
-
-```dart
-class _DemoState extends State<Demo> {
-  final TextEditingController _controller = TextEditingController(text: '初始值');
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TextFormField(
-          controller: _controller,
-          validator: (value) => (value == null || value.isEmpty) ? '不能为空' : null,
-        ),
-        ElevatedButton(
-          onPressed: () => print('当前内容: ${_controller.text}'),
-          child: const Text('读取内容'),
-        ),
-      ],
-    );
-  }
-}
-```
-
-- `TextField` 适合普通文本输入。
-- `TextFormField` 是基于 `TextField` 封装的表单输入组件，支持 `validator` 等表单验证功能。
-- `Form` 通常与 `TextFormField` 配合使用。
-- `TextEditingController` 用于读取、修改和监听 `TextField` 或 `TextFormField` 中的文本内容。使用后需要在 `dispose()` 中释放资源。
+- **别在 `initState()` 里直接 `await` 跳转**：`initState` 本身不是 `async` 函数，配合 `addPostFrameCallback` 触发异步校验会更清晰，也更容易在 `await` 后做 `mounted` 检查。
+- **异步校验后务必检查 `mounted`**：如果用户提前离开或页面被销毁，再调用 `Navigator.of(context)` 会触发上下文已失效的问题。
+- **生产环境建议给校验加超时或兜底**：弱网或本地存储异常时，如果 `_checkAccessToken()` 一直不返回，启动页会卡在加载圈；通常需要超时回退到 `/login` 或允许重试。
 
 # 第八章 状态管理
 
@@ -4380,7 +4567,7 @@ class _CounterPageState extends State<CounterPage> {
 例如，下面的写法是错误的：
 
 ```dart
-// 错误示例
+// ❌ 错误示例
 @override
 Widget build(BuildContext context) {
   setState(() {
@@ -5226,85 +5413,13 @@ Flutter 除了提供丰富的 UI 组件和布局组件，还可以通过调用�
 
 本章主要介绍 Flutter 开发中常见的平台功能，以及如何使用 `pub.dev` 上的第三方插件。
 
-## 10.1 SharedPreferences 本地存储
-
-`SharedPreferences` 是一种轻量级本地存储方案，用于在设备上保存少量简单的数据，例如用户设置、主题模式、登录状态等。
-
-它支持保存以下数据类型：
-
-- `int`：整数
-- `double`：浮点数
-- `bool`：布尔值
-- `String`：字符串
-- `List<String>`：字符串列表
-
-### 10.1.1 安装插件
-
-在终端中执行：
-
-```bash
-flutter pub add shared_preferences
-```
-
-导入插件：
-
-```dart
-import 'package:shared_preferences/shared_preferences.dart';
-```
-
-### 10.1.2 保存数据
-
-```dart
-// 获取 SharedPreferences 实例
-final prefs = await SharedPreferences.getInstance();
-
-// 保存不同类型的数据
-await prefs.setString('username', 'Tom');
-await prefs.setInt('age', 18);
-await prefs.setBool('isLogin', true);
-await prefs.setDouble('height', 1.75);
-await prefs.setStringList('hobbies', ['reading', 'music']);
-```
-
-### 10.1.3 读取数据
-
-```dart
-final prefs = await SharedPreferences.getInstance();
-
-// 读取数据，不存在时返回默认值
-String username = prefs.getString('username') ?? '';
-int age = prefs.getInt('age') ?? 0;
-bool isLogin = prefs.getBool('isLogin') ?? false;
-double height = prefs.getDouble('height') ?? 0.0;
-List<String> hobbies = prefs.getStringList('hobbies') ?? [];
-```
-
-### 10.1.4 删除数据
-
-```dart
-final prefs = await SharedPreferences.getInstance();
-
-// 删除指定的数据
-await prefs.remove('username');
-
-// 清空所有数据
-await prefs.clear();
-```
-
-注意：
-
-- SharedPreferences 适合保存少量简单数据，不适合保存大量数据或复杂对象。
-- 如果需要保存对象，可以先将对象转换为 JSON 字符串，再保存。
-- SharedPreferences 不适合保存密码、密钥等敏感信息。
-- 读取和写入操作通常需要使用 `async` 和 `await`。
-
-## 10.2 pub.dev 插件生态
+## 10.1 pub.dev 插件生态
 
 `pub.dev` 是 Dart 和 Flutter 官方的包管理平台，开发者可以在上面查找、使用和发布第三方插件及软件包。
 
 Flutter 本身提供了大量基础功能，但某些功能需要借助第三方插件实现，例如访问相机、选择文件、获取设备信息等。
 
-### 10.2.1 查找插件
+### 10.1.1 查找插件
 
 可以访问以下网站查找插件：
 
@@ -5318,7 +5433,7 @@ Flutter 本身提供了大量基础功能，但某些功能需要借助第三方
 - **Platforms**：插件支持的平台，例如 Android、iOS、Web、Windows 等。
 - **Documentation**：插件的使用文档和示例。
 
-### 10.2.2 安装插件
+### 10.1.2 安装插件
 
 例如，安装获取设备信息的插件：
 
@@ -5344,7 +5459,7 @@ dependencies:
 flutter pub get
 ```
 
-### 10.2.3 使用插件
+### 10.1.3 使用插件
 
 安装插件后，通过 `import` 导入对应的库，然后按照插件文档调用相关 API。
 
@@ -5370,7 +5485,115 @@ Future<void> getDeviceInfo() async {
 - 安装插件前，应确认其支持目标平台。
 - 某些插件需要额外配置 Android、iOS 等平台的原生项目。
 
-## 10.3 权限管理
+## 10.2 SharedPreferences 本地存储
+
+`SharedPreferences` 是一种轻量级本地存储方案，用于在设备上保存少量简单的数据，例如用户设置、主题模式、登录状态等。
+
+它支持保存以下数据类型：
+
+- `int`：整数
+- `double`：浮点数
+- `bool`：布尔值
+- `String`：字符串
+- `List<String>`：字符串列表
+
+### 10.2.1 安装插件
+
+在终端中执行：
+
+```bash
+flutter pub add shared_preferences
+```
+
+导入插件：
+
+```dart
+import 'package:shared_preferences/shared_preferences.dart';
+```
+
+### 10.2.2 保存数据
+
+```dart
+// 获取 SharedPreferences 实例
+final prefs = await SharedPreferences.getInstance();
+
+// 保存不同类型的数据
+await prefs.setString('username', 'Tom');
+await prefs.setInt('age', 18);
+await prefs.setBool('isLogin', true);
+await prefs.setDouble('height', 1.75);
+await prefs.setStringList('hobbies', ['reading', 'music']);
+```
+
+### 10.2.3 读取数据
+
+```dart
+final prefs = await SharedPreferences.getInstance();
+
+// 读取数据，不存在时返回默认值
+String username = prefs.getString('username') ?? '';
+int age = prefs.getInt('age') ?? 0;
+bool isLogin = prefs.getBool('isLogin') ?? false;
+double height = prefs.getDouble('height') ?? 0.0;
+List<String> hobbies = prefs.getStringList('hobbies') ?? [];
+```
+
+### 10.2.4 删除数据
+
+```dart
+final prefs = await SharedPreferences.getInstance();
+
+// 删除指定的数据
+await prefs.remove('username');
+
+// 清空所有数据
+await prefs.clear();
+```
+
+注意：
+
+- SharedPreferences 适合保存少量简单数据，不适合保存大量数据或复杂对象。
+- 如果需要保存对象，可以先将对象转换为 JSON 字符串，再保存。
+- SharedPreferences 不适合保存密码、密钥等敏感信息。
+- 读取和写入操作通常需要使用 `async` 和 `await`。
+
+## 10.3 Clipboard 剪贴板
+
+Flutter 的 `Clipboard` 类可以直接访问系统剪贴板，不需要安装第三方插件。
+
+常见用途包括复制文本和读取剪贴板中的文本。
+
+- `Clipboard.setData()` 用于写入剪贴板。
+- `Clipboard.getData()` 用于读取剪贴板。
+- 剪贴板属于系统资源，不同平台对读取操作可能存在不同的限制。
+
+### 10.3.1 复制文本
+
+```dart
+import 'package:flutter/services.dart';
+
+Future<void> copyText() async {
+  // 将文本复制到系统剪贴板
+  await Clipboard.setData(
+    const ClipboardData(text: 'Hello Flutter'),
+  );
+}
+```
+
+### 10.3.2 读取文本
+
+```dart
+import 'package:flutter/services.dart';
+
+Future<void> readText() async {
+  // 读取系统剪贴板中的文本
+  final data = await Clipboard.getData('text/plain');
+
+  print(data?.text);
+}
+```
+
+## 10.4 权限管理
 
 在访问相机、相册、麦克风、定位等设备功能时，通常需要先获得用户授权。
 
@@ -5378,7 +5601,7 @@ Future<void> getDeviceInfo() async {
 
 Flutter 可以使用第三方插件 `permission_handler` 管理设备权限。
 
-### 10.3.1 安装插件
+### 10.4.1 安装插件
 
 ```bash
 flutter pub add permission_handler
@@ -5390,7 +5613,7 @@ flutter pub add permission_handler
 import 'package:permission_handler/permission_handler.dart';
 ```
 
-### 10.3.2 检查和申请权限
+### 10.4.2 检查和申请权限
 
 ```dart
 Future<void> requestCameraPermission() async {
@@ -5415,7 +5638,7 @@ Future<void> requestCameraPermission() async {
 }
 ```
 
-### 10.3.3 常见权限
+### 10.4.3 常见权限
 
 `permission_handler` 提供了多种常见权限：
 
@@ -5437,11 +5660,11 @@ Permission.notification; // 通知
 
 官方文档：[permission_handler](https://pub.dev/packages/permission_handler?utm_source=chatgpt.com)
 
-## 10.4 相机与相册
+## 10.5 相机与相册
 
 Flutter 可以使用第三方插件 `image_picker` 调用系统相机拍照，或者从系统相册中选择图片。
 
-### 10.4.1 安装插件
+### 10.5.1 安装插件
 
 ```bash
 flutter pub add image_picker
@@ -5453,7 +5676,7 @@ flutter pub add image_picker
 import 'package:image_picker/image_picker.dart';
 ```
 
-### 10.4.2 从相册选择图片
+### 10.5.2 从相册选择图片
 
 ```dart
 Future<void> pickImage() async {
@@ -5470,7 +5693,7 @@ Future<void> pickImage() async {
 }
 ```
 
-### 10.4.3 调用相机拍照
+### 10.5.3 调用相机拍照
 
 ```dart
 Future<void> takePhoto() async {
@@ -5487,7 +5710,7 @@ Future<void> takePhoto() async {
 }
 ```
 
-### 10.4.4 平台配置说明
+### 10.5.4 平台配置说明
 
 - **Android：** 无需额外配置权限，插件可以直接调用系统相机和相册。
 - **iOS：** 需要在 `ios/Runner/Info.plist` 中声明相机和照片库访问用途说明。
@@ -5497,148 +5720,6 @@ Future<void> takePhoto() async {
 注意：使用相机拍摄的图片通常保存在应用缓存目录中，如果需要永久保存，应自行将图片移动到合适的存储位置。
 
 官方文档：[image_picker](https://pub.dev/packages/image_picker?utm_source=chatgpt.com)
-
-## 10.5 文件选择
-
-如果需要让用户从设备中选择 PDF、Word、TXT 等文件，可以使用第三方插件 `file_picker`。
-
-### 10.5.1 安装插件
-
-```bash
-flutter pub add file_picker
-```
-
-导入插件：
-
-```dart
-import 'package:file_picker/file_picker.dart';
-```
-
-### 10.5.2 选择单个文件
-
-```dart
-Future<void> pickFile() async {
-  // 打开系统文件选择器
-  final result = await FilePicker.platform.pickFiles();
-
-  if (result != null) {
-    final file = result.files.first;
-
-    print(file.name); // 文件名称
-    print(file.path); // 文件路径（部分平台可能为空）
-    print(file.size); // 文件大小，单位为字节
-  }
-}
-```
-
-### 10.5.3 限制文件类型
-
-可以通过 `FileType.custom` 和 `allowedExtensions` 限制用户选择的文件类型。
-
-```dart
-Future<void> pickPdf() async {
-  final result = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ['pdf'], // 只允许选择 PDF 文件
-  );
-
-  if (result != null) {
-    print(result.files.first.name);
-  }
-}
-```
-
-### 10.5.4 选择多个文件
-
-```dart
-Future<void> pickMultipleFiles() async {
-  final result = await FilePicker.platform.pickFiles(
-    allowMultiple: true, // 允许选择多个文件
-  );
-
-  if (result != null) {
-    for (final file in result.files) {
-      print(file.name);
-    }
-  }
-}
-```
-
-注意：
-
-- 用户取消选择时，`pickFiles()` 返回 `null`。
-- `file.path` 在不同平台上的表现可能不同。
-- 如果需要读取文件内容，可以使用 `withData: true` 获取文件的字节数据，或者根据实际情况使用文件路径读取。
-
-官方文档：[file_picker](https://pub.dev/packages/file_picker?utm_source=chatgpt.com)
-
-## 10.6 剪贴板
-
-Flutter 的 `Clipboard` 类可以直接访问系统剪贴板，不需要安装第三方插件。
-
-常见用途包括复制文本和读取剪贴板中的文本。
-
-### 10.6.1 复制文本
-
-```dart
-import 'package:flutter/services.dart';
-
-Future<void> copyText() async {
-  // 将文本复制到系统剪贴板
-  await Clipboard.setData(
-    const ClipboardData(text: 'Hello Flutter'),
-  );
-}
-```
-
-### 10.6.2 读取文本
-
-```dart
-import 'package:flutter/services.dart';
-
-Future<void> readText() async {
-  // 读取系统剪贴板中的文本
-  final data = await Clipboard.getData('text/plain');
-
-  print(data?.text);
-}
-```
-
-### 10.6.3 完整示例
-
-```dart
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-
-class ClipboardPage extends StatelessWidget {
-  const ClipboardPage({super.key});
-
-  Future<void> copyText(BuildContext context) async {
-    await Clipboard.setData(
-      const ClipboardData(text: 'Hello Flutter'),
-    );
-
-    // 提示用户复制成功
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('复制成功')),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: () => copyText(context),
-      child: const Text('复制文本'),
-    );
-  }
-}
-```
-
-注意：
-
-- `Clipboard.setData()` 用于写入剪贴板。
-- `Clipboard.getData()` 用于读取剪贴板。
-- 剪贴板属于系统资源，不同平台对读取操作可能存在不同的限制。
 
 # 第十一章 Flutter Desktop & Web 开发
 
