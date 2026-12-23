@@ -3277,7 +3277,95 @@ Future<void> main() async {
 
 **小结：** `async` 负责声明异步函数，`await` 负责等待异步操作完成。是否使用 `await`，以及将 `await` 放在哪里，会直接影响异步任务的执行顺序。
 
-## 5.5 Stream（略）
+## 5.5 Stream
+
+### 5.5.1 什么是 Stream
+
+**Stream（流）** 表示一系列按时间顺序陆续到达的异步事件，可以理解为**多次吐出结果的 `Future`**。
+
+如果把 `Future` 比作一张“取餐凭证”（只取一次），那么 `Stream` 更像**传送带**或**广播频道**：
+
+* 陆续发出多个值（例如：每秒倒计时、实时定位、WebSocket 消息）。
+* 过程中可能出错（error）。
+* 最终可以结束（done），也可以提前取消监听。
+
+**`Future` 与 `Stream` 的区别：**
+
+* `Future`：只返回**一次**结果或异常。
+* `Stream`：可以发出**零次、一次或多次**结果，最后可能结束或报错。
+
+### 5.5.2 创建 Stream
+
+常见创建方式有两类：现成构造函数（如 `Stream.periodic`）和异步生成器（`async*` + `yield`）。
+
+```dart
+import 'dart:async';
+
+// 方式一：异步生成器（async* + yield）按需发出多个值
+Stream<int> countdownStream(int seconds) async* {
+  for (int i = seconds; i >= 0; i--) {
+    yield i;
+    if (i > 0) {
+      await Future.delayed(const Duration(seconds: 1));
+    }
+  }
+}
+
+Future<void> main() async {
+  // 方式二：Stream.periodic 按固定间隔触发心跳；tick 从 0 开始递增，.take(3) 只取前 3 个事件
+  final periodic =
+      Stream.periodic(const Duration(seconds: 1), (tick) => tick + 1).take(3);
+
+  await for (final v in countdownStream(3)) {
+    print('倒计时：$v'); // 依次输出 3、2、1、0
+  }
+
+  await for (final tick in periodic) {
+    print('周期触发：$tick'); // 依次输出 1、2、3（约第 3 秒后结束）
+  }
+}
+```
+
+* **回调算值与 `tick` 起点**：`Stream.periodic` 的回调参数 `tick` 从 `0` 开始递增（第 1 次 `0`、第 2 次 `1`、第 3 次 `2`）；`(tick) => tick + 1` 把它们映射成 `1`、`2`、`3`。若不传回调，事件值默认为 `null`。
+* **截断数量与结束流**：`.take(3)` 是链式方法调用，返回截取后的新 `Stream`，本身不参与计算；`Stream.periodic` 默认是**无限流**，拿到第 3 个事件后 `.take(3)` 会主动关闭流，因此 `await for` 跑完 3 次就会退出。
+* **数量不足时**：对有限流而言，如果源流只发了 2 个事件就结束，`.take(3)` 不会报错，只会转发这 2 个事件（`Stream.periodic` 因无限发射通常不会遇到数量不足）。
+
+### 5.5.3 监听与消费 Stream
+
+消费 `Stream` 主要有两种方式：
+
+1. **`await for`**：适合在 `async` 函数里按顺序读完流（配合 `break` 可提前结束）。
+2. **`listen()`**：返回 `StreamSubscription`，适合需要手动暂停、恢复或取消订阅的场景。
+
+```dart
+import 'dart:async';
+
+void main() {
+  final stream = Stream.periodic(const Duration(seconds: 1), (i) => 5 - i).take(6);
+
+  final StreamSubscription<int> sub = stream.listen(
+    (value) {
+      print('剩余 $value 秒');
+    },
+    onError: (Object error) {
+      print('发生错误：$error');
+    },
+    onDone: () {
+      print('流已结束');
+    },
+    cancelOnError: false,
+  );
+
+  // 如需提前停止：sub.cancel();
+}
+```
+
+### 5.5.4 注意事项
+
+* **及时取消订阅**：使用 `listen()` 拿到的 `StreamSubscription` 在页面销毁或不再需要时要调用 `cancel()`；在 Riverpod 的 `StreamProvider` 中，没有监听者时会自动清理。
+* **单订阅 vs 广播**：默认 `Stream` 是单订阅（只能被一个监听者消费）；需要多个地方同时听时，使用 `asBroadcastStream()`。
+
+**小结：** `Future` 管单次异步结果，`Stream` 管持续事件序列；`async*` / `yield` 负责生产，`await for` 或 `listen()` 负责消费。
 
 # 第六章 异常处理
 
