@@ -4588,7 +4588,11 @@ Widget build(BuildContext context) {
 ```
 
 ## 8.3 Riverpod
-略，详见 👉 [Riverpod 低级教程（2027年1月重制版）](https://blog.csdn.net/2403_88863963/article/details/172441144?spm=1001.2014.3001.5501)
+略，详见 
+
+👉 [Riverpod 并不难（2027年1月）](https://blog.csdn.net/2403_88863963/article/details/172934048?spm=1001.2014.3001.5501)
+
+👉 [Riverpod 低级教程（2027年1月重制版）](https://blog.csdn.net/2403_88863963/article/details/172441144?spm=1001.2014.3001.5501)
 
 # 第九章 网络请求与数据处理
 
