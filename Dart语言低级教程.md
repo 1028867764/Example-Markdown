@@ -3281,91 +3281,192 @@ Future<void> main() async {
 
 ### 5.5.1 什么是 Stream
 
-**Stream（流）** 表示一系列按时间顺序陆续到达的异步事件，可以理解为**多次吐出结果的 `Future`**。
+`Future` 表示“将来会得到一个值”，而 `Stream` 表示“将来会陆续得到一串值”。可以把它理解成一条持续流动的水流：数据不是一次性到达，而是一个事件一个事件地到来，直到流关闭。
 
-如果把 `Future` 比作一张“取餐凭证”（只取一次），那么 `Stream` 更像**传送带**或**广播频道**：
+| 对比项 | `Future<T>` | `Stream<T>` |
+| --- | --- | --- |
+| 数据数量 | 一个值 | 零个、一个或多个值（可以无限） |
+| 完成方式 | 一次完成（成功或失败） | 可多次发出数据，最后发出 `done` |
+| 取值方式 | `await` | `listen` 或 `await for` |
+| 订阅管理 | 不需要 | 需要 `StreamSubscription` 取消订阅 |
+| 典型场景 | 网络请求、读取文件 | 定时器、WebSocket、传感器、事件总线 |
 
-* 陆续发出多个值（例如：每秒倒计时、实时定位、WebSocket 消息）。
-* 过程中可能出错（error）。
-* 最终可以结束（done），也可以提前取消监听。
+一个 Stream 会产生三类事件：
 
-**`Future` 与 `Stream` 的区别：**
+- **数据事件**：`data`，通过 `yield` 发出；
+- **错误事件**：`error`；
+- **完成事件**：`done`，流关闭后触发。
 
-* `Future`：只返回**一次**结果或异常。
-* `Stream`：可以发出**零次、一次或多次**结果，最后可能结束或报错。
+学习顺序建议是：
+
+1. 先创建 Stream；
+2. 再消费 Stream；
+3. 然后管理订阅。
 
 ### 5.5.2 创建 Stream
 
-常见创建方式有两类：现成构造函数（如 `Stream.periodic`）和异步生成器（`async*` + `yield`）。
+**方式一: `Stream.periodic`**
 
-```dart
-import 'dart:async';
-
-// 方式一：异步生成器（async* + yield）按需发出多个值
-Stream<int> countdownStream(int seconds) async* {
-  for (int i = seconds; i >= 0; i--) {
-    yield i;
-    if (i > 0) {
-      await Future.delayed(const Duration(seconds: 1));
-    }
-  }
-}
-
-Future<void> main() async {
-  // 方式二：Stream.periodic 按固定间隔触发心跳；tick 从 0 开始递增，.take(3) 只取前 3 个事件
-  final periodic =
-      Stream.periodic(const Duration(seconds: 1), (tick) => tick + 1).take(3);
-
-  await for (final v in countdownStream(3)) {
-    print('倒计时：$v'); // 依次输出 3、2、1、0
-  }
-
-  await for (final tick in periodic) {
-    print('周期触发：$tick'); // 依次输出 1、2、3（约第 3 秒后结束）
-  }
-}
-```
-
-* **回调算值与 `tick` 起点**：`Stream.periodic` 的回调参数 `tick` 从 `0` 开始递增（第 1 次 `0`、第 2 次 `1`、第 3 次 `2`）；`(tick) => tick + 1` 把它们映射成 `1`、`2`、`3`。若不传回调，事件值默认为 `null`。
-* **截断数量与结束流**：`.take(3)` 是链式方法调用，返回截取后的新 `Stream`，本身不参与计算；`Stream.periodic` 默认是**无限流**，拿到第 3 个事件后 `.take(3)` 会主动关闭流，因此 `await for` 跑完 3 次就会退出。
-* **数量不足时**：对有限流而言，如果源流只发了 2 个事件就结束，`.take(3)` 不会报错，只会转发这 2 个事件（`Stream.periodic` 因无限发射通常不会遇到数量不足）。
-
-### 5.5.3 监听与消费 Stream
-
-消费 `Stream` 主要有两种方式：
-
-1. **`await for`**：适合在 `async` 函数里按顺序读完流（配合 `break` 可提前结束）。
-2. **`listen()`**：返回 `StreamSubscription`，适合需要手动暂停、恢复或取消订阅的场景。
+使用 `Stream.periodic` 可以创建一个按固定时间间隔重复发出数据的流：
 
 ```dart
 import 'dart:async';
 
 void main() {
-  final stream = Stream.periodic(const Duration(seconds: 1), (i) => 5 - i).take(6);
+  // 每隔 1 秒发出一个从 0 开始递增的整数
+  final stream = Stream.periodic(const Duration(seconds: 1), (i) => i);
 
-  final StreamSubscription<int> sub = stream.listen(
-    (value) {
-      print('剩余 $value 秒');
-    },
-    onError: (Object error) {
-      print('发生错误：$error');
-    },
-    onDone: () {
-      print('流已结束');
-    },
-    cancelOnError: false,
-  );
-
-  // 如需提前停止：sub.cancel();
+  print(stream); // Stream<int>
 }
 ```
 
-### 5.5.4 注意事项
+`Stream.periodic` 的第二个参数是事件回调，`i` 表示已经发出的事件序号，从 `0` 开始。
 
-* **及时取消订阅**：使用 `listen()` 拿到的 `StreamSubscription` 在页面销毁或不再需要时要调用 `cancel()`；在 Riverpod 的 `StreamProvider` 中，没有监听者时会自动清理。
+这个构造器只是创建了 Stream 对象，**此时还没有开始接收数据**。
+
+**方式二: `async*` 和 `yield`**
+
+`async*` 函数也可以用于返回 `Stream`，其中：
+
+- `yield` 发出一个数据；
+- `yield*` 转发另一个 Stream 的全部事件。
+
+```dart
+Stream<int> countDown(int n) async* {
+  for (var i = n; i > 0; i--) {
+    yield i; // 发出当前值
+    await Future.delayed(const Duration(seconds: 1));
+  }
+}
+```
+
+调用 `countDown(3)` 只会创建一个 `Stream<int>`，函数体不会立刻执行。只有当有人开始监听时，`yield` 才会依次发出数据。
+
+`yield*` 可以转发另一个流：
+
+```dart
+Stream<int> numbers() async* {
+  yield* Stream.periodic(const Duration(milliseconds: 200), (i) => i)
+      .take(3);
+}
+```
+
+### 5.5.3 消费 Stream
+
+创建好 Stream 后，需要监听它才能收到数据。
+
+**方式一：`listen` 回调**
+
+`listen` 会开始监听，并返回一个 `StreamSubscription`：
+
+```dart
+import 'dart:async';
+
+void main() {
+  // 1. 先创建流
+  final stream = Stream.periodic(const Duration(seconds: 1), (i) => i)
+      .take(3);
+
+  // 2. 再监听流
+  final sub = stream.listen(
+    (data) => print('收到数据：$data'),
+    onError: (e) => print('收到错误：$e'),
+    onDone: () => print('流已结束'),
+  );
+
+  // sub 用于稍后取消监听
+  // sub.cancel();
+}
+```
+
+`listen` 的三个常用回调分别对应：
+
+- `onData`：收到数据时执行；
+- `onError`：收到错误时执行；
+- `onDone`：流关闭时执行。
+
+其中 `take(n)` 表示只取前 `n` 个事件，取够后自动结束。它适合限制无限流，例如 `Stream.periodic`：
+
+```dart
+final stream = Stream.periodic(const Duration(seconds: 1), (i) => i)
+    .take(3); // 只接收前 3 个事件
+```
+
+**方式二：`await for`**
+
+如果在 `async` 函数中，更推荐使用 `await for`，写法接近普通的 `for` 循环：
+
+```dart
+Future<void> main() async {
+  // 先创建流
+  final stream = Stream.periodic(const Duration(milliseconds: 200), (i) => i)
+      .take(3);
+
+  // 再消费流
+  await for (final value in stream) {
+    print('收到：$value');
+  }
+
+  print('循环结束');
+}
+```
+
+`await for` 会等待流结束。如果流是无限的，循环不会自己结束，需要用 `take` 限制数量，或在循环中 `break`。
+
+**方式三：聚合方法**
+
+只需要取少量结果时，可以使用 `first`、`last`、`toList`、`length` 等方法。它们会返回 `Future`，需要 `await`。
+
+```dart
+Future<void> main() async {
+  // 先创建流
+  final stream = Stream.periodic(const Duration(milliseconds: 100), (i) => i)
+      .take(4);
+
+  // 再消费流
+  final first = await stream.first; // 0
+  final list = await stream.toList(); // [0, 1, 2, 3]
+  final count = await stream.length; // 4
+
+  print('$first, $list, $count');
+}
+```
+
+### 5.5.4 管理订阅
+
+`listen` 返回的 `StreamSubscription` 可以用来取消监听。
+
+```dart
+void main() {
+  final stream = Stream.periodic(const Duration(seconds: 1), (i) => i);
+
+  final sub = stream.listen((v) => print(v));
+
+  // 2 秒后取消，避免继续接收事件
+  Future.delayed(const Duration(seconds: 2), () {
+    sub.cancel();
+    print('已取消监听');
+  });
+}
+```
+
+`cancel()` 会取消订阅，之后不再收到事件。
+
+在 Flutter 中，页面销毁时通常要在 `dispose()` 里取消订阅，否则可能出现内存泄漏，或页面销毁后仍更新 UI 的问题。
+
+```dart
+StreamSubscription? _sub;
+
+@override
+void dispose() {
+  _sub?.cancel();
+  super.dispose();
+}
+```
+
+### 5.5.5 注意事项
+
 * **单订阅 vs 广播**：默认 `Stream` 是单订阅（只能被一个监听者消费）；需要多个地方同时听时，使用 `asBroadcastStream()`。
-
-**小结：** `Future` 管单次异步结果，`Stream` 管持续事件序列；`async*` / `yield` 负责生产，`await for` 或 `listen()` 负责消费。
 
 # 第六章 异常处理
 
